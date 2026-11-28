@@ -1,6 +1,7 @@
 #include "game/level/LevelVisual.h"
 
 #include "game/framework/Symbols.h"
+#include "game/framework/core/As3.h"
 #include "game/framework/input/MouseDevice.h"
 #include "game/framework/ui/HintWindow.h"
 #include "game/media/SoundConst.h"
@@ -93,12 +94,14 @@ namespace takeover {
         LevelAi::update(dt);
         renderLayer(dt);
 
-        // The screen shakes (Cataclysm) calm down.
+        // The screen shakes (Cataclysm) calm down. as3::round like the
+        // original Math.round: std::round(-0.5) is -1 and the view would
+        // then swing between -1 and 1 forever.
         if (view_->x() != 0)
-            view_->setX(-std::round(view_->x() / 2));
+            view_->setX(-as3::round(view_->x() / 2));
 
         if (view_->y() != 0)
-            view_->setY(-std::round(view_->y() / 2));
+            view_->setY(-as3::round(view_->y() / 2));
     }
 
     void LevelVisual::initVisualBlock(HintLayer* hintLayer) {
