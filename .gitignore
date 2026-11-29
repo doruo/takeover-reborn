@@ -11,3 +11,6 @@
 /assets/
 compile_commands.json
 .cache/
+
+# Generated localization
+*texts.json
