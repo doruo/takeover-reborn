@@ -55,6 +55,10 @@ fetch_package_manager
 
 need cmake
 need c++
+need git
+
+# Kiln, the engine, is a git submodule.
+git submodule update --init --recursive
 
 bash tools/fetch_third_parties.sh
 

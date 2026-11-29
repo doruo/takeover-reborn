@@ -34,17 +34,21 @@ Flash games were published as a `.swf` executable, which was runnable by most br
 
 I used [JPEXS decompiler](https://github.com/jindrapetrik/jpexs-decompiler) to decompile a `.swf` copy of the game, extract the assets and ActionScript original code.
 
-To make the game working, I also had to rewrite the old game engine: event handling, inputs, vectors, movie clip timelines, screen rendering... Most of it is located in `engine` and `game/framework`.
+To make the game working, I also had to rewrite the old game engine: event handling, inputs, vectors, movie clip timelines, screen rendering... It became [Kiln](https://github.com/doruo/kiln), a separate engine for porting Flash games, included here as a git submodule (`kiln/`).
 
 ## Quick start (Linux)
 
 ```bash
+git clone --recursive https://github.com/doruo/takeover-reborn.git
 cd takeover-reborn
 
 ./install-deps.sh # Execute it once only
 
 ./run.sh # Execute it everytime
 ```
+
+`install-deps.sh` also fetches Kiln and its libraries, so a clone without
+`--recursive` works too.
 
 `run.sh` configures and builds the project the first time (a few minutes), converts the original `takeover.swf` into the asset pack (a few seconds), then starts the game. 
 
@@ -83,9 +87,8 @@ is bundled when the build had to compile it. `cmake --install build
 
 | Document | What it covers |
 |---|---|
-| [docs/ORIGINAL_GAME.md](docs/ORIGINAL_GAME.md) | How the original game is built: technologies, boot, main loop, modules, levels, rendering, saves |
 | [docs/PORT_ARCHITECTURE.md](docs/PORT_ARCHITECTURE.md) | How the port is organised: asset pipeline, engine, game, what was left out, how it is tested |
-| [docs/NAME_MAP.md](docs/NAME_MAP.md) | Obfuscated identifier -> port name, for every class and member (generated) |
+| [docs/archive/](docs/archive/README.md) | The original game as decompiled, how it was built and the obfuscated names of its code |
 | [docs/CPP_NOTES.md](docs/CPP_NOTES.md) | The C++ techniques used here and why |
 
 ## Build
@@ -95,7 +98,7 @@ is bundled when the build had to compile it. `cmake --install build
 ```
 
 Options: `-DTAKEOVER_BUILD_GAME=OFF` builds only the tools (no SDL needed),
-`-DTAKEOVER_BUILD_TOOLS=OFF` only the game.
+`-DKILN_BUILD_TOOLS=OFF` only the game.
 
 `run.sh` also execute `build.sh` at start. 
 
@@ -105,19 +108,16 @@ Build can be a bit long the first time, then it only update modifications.
 
 ```bash
 # Play any clip of the game in a window (Space: pause, Right: step, Esc: quit)
-./build/tools/clipview/clipview assets IriySoftIntro
+./build/kiln/tools/clipview/clipview assets IriySoftIntro
 
 # Render one frame to PNG, cropped to the clip or on the 800x600 stage
-./build/tools/clipview/clipview assets CastleRedClass castle.png --scale 2
-./build/tools/clipview/clipview assets ArmorGamesIntro ag.png --stage --advance 120
+./build/kiln/tools/clipview/clipview assets CastleRedClass castle.png --scale 2
+./build/kiln/tools/clipview/clipview assets ArmorGamesIntro ag.png --stage --advance 120
 
 # Inspect the SWF: summary, linkage classes, frame-by-frame display lists
-./build/tools/swfdump/swfdump assets/library.swf
-./build/tools/swfdump/swfdump assets/library.swf --classes
-./build/tools/swfdump/swfdump assets/library.swf --class Level1GraphMarkersClass
-
-# Rebuild docs/NAME_MAP.md from the source comments
-python3 tools/namemap.py > docs/NAME_MAP.md
+./build/kiln/tools/swfdump/swfdump assets/library.swf
+./build/kiln/tools/swfdump/swfdump assets/library.swf --classes
+./build/kiln/tools/swfdump/swfdump assets/library.swf --class Level1GraphMarkersClass
 ```
 
 ### Automated playtest
@@ -148,23 +148,34 @@ checked, screen by screen and battle by battle.
 ## Repository layout
 
 ```
-libs/swf/           SWF parser: container, timelines, shapes -> draw lists
-libs/vector/        draw list rasterizer (cairo)
-engine/             Flash-like runtime: assets, display list, text, OpenGL renderer, audio, window
-game/               the port of the game, organised like the original packages
-tools/              assetpack, clipview, swfdump, shaperender, package.sh, namemap.py
+kiln/               the engine (git submodule)
+  swf/              SWF parser: container, timelines, shapes -> draw lists
+  vector/           draw list rasterizer (cairo)
+  engine/           Flash-like runtime: assets, display list, text, OpenGL renderer, audio, window
+  tools/            assetpack, clipview, swfdump, shaperender
+  third_party/      fetched single-header libraries (stb, miniaudio, json)
+game/               the port of the game: simulation, screens, level display
+data/               game content in JSON: units, spells, edicts, campaigns, languages, fonts
+tools/              replay.sh, package.sh, fetch_third_parties.sh
 packaging/          launcher and readme of the release archive
-third_party/        vendored single-header libraries (stb, miniaudio, json, doctest)
-docs/               design and reverse-engineering notes
+docs/               design notes, and the decompiled original in docs/archive
 run.sh              build and play
 ```
 
 ## Tools and third-parties used
 
-- `doctest` - for test-driven tests
+- [Kiln](https://github.com/doruo/kiln) - the engine, under the LGPLv3
 
-- `miniaudio`
+- `miniaudio` - for sounds and music
 
 - `nlohmann::json` - for storing and handling data in JSON format for C++.
 
-- `stb` - for handling PNGs
+- `stb` - for handling PNGs and TrueType fonts
+
+- Fonts under the SIL Open Font License, in `data/fonts` - for the letters the original fonts lack
+
+## License
+
+The code of Takeover Reborn is free software under the GNU General Public
+License version 3 (see `LICENCE`). The original game, its assets and texts
+belong to IriySoft and are not part of it.
