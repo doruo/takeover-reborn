@@ -21,20 +21,20 @@ delete_existing_build() {
 
 # Configure once, then build what changed.
 build(){
-    printf "\n/---- Build ----/\n"
+    printf "\n/---- Build ----/\n\n"
 
     if [ ! -f "$BUILD_DIR/CMakeCache.txt" ]; then
         cmake -S . -B "$BUILD_DIR" -DCMAKE_BUILD_TYPE=Release
     fi
 
     cmake --build "$BUILD_DIR" -j"$(nproc)" --target takeover assetpack
-    printf "\nBuild completed\n"
+    printf "\nBuild completed.\n"
 }
 
 # Extract the asset pack, converted from the original SWF the first time.
 extract_assets(){
 
-    printf "\n/---- Assets Extraction ----/\n"
+    printf "\n/---- Assets extraction ----/\n"
 
     if [ ! -f assets/manifest.json ]; then
 
@@ -56,10 +56,10 @@ extract_assets(){
         printf "\nConverting $ORIGINAL_GAMEFILE into the asset pack...\n"
         "$BUILD_DIR/kiln/tools/assetpack/assetpack" "$ORIGINAL_GAMEFILE" assets
 
-        printf "\nAssets extracted\n"
+        printf "\nAssets extracted.\n"
 
     else
-        printf "\nAssets already found\n"
+        printf "\nAssets already extracted.\n"
     fi
 }
 

@@ -51,16 +51,21 @@ need() {
     printf "\n$1 detected.\n"
 }
 
-fetch_package_manager
+main() {
 
-need cmake
-need c++
-need git
+  fetch_package_manager
 
-# Kiln, the engine, is a git submodule.
-git submodule update --init --recursive
+  need cmake
+  need c++
+  need git
 
-bash tools/fetch_third_parties.sh
+  printf "\nDownloading Kiln engine...\n"
+  git submodule update --init --recursive
 
-printf "\n(Password required for dependencies installation)\n"
-sudo $PACKAGE_MANAGER install -y $DEPS
+  bash tools/fetch_third_parties.sh
+
+  printf "\nInstalling dependencies, require password for installation\n"
+  sudo $PACKAGE_MANAGER install -y $DEPS
+}
+
+main

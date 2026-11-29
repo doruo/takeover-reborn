@@ -37,7 +37,7 @@ printf "
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 "
 
-run() {
+main() {
     BUILD_DIR=${TAKEOVER_BUILD_DIR:-build}
     GAME_PATH="$BUILD_DIR/game/takeover"
     PARAMS="--assets assets "$@""
@@ -45,10 +45,9 @@ run() {
     # Build
     /bin/bash "./build.sh"
 
-    printf "\nStarting Game...\n"
-
     # Run
+    printf "\nStarting Game...\n"
     exec "$GAME_PATH" PARAMS
 }
 
-run
+main
