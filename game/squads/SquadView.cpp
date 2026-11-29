@@ -1,6 +1,7 @@
 #include "game/squads/SquadView.h"
 
 #include "engine/assets/Symbols.h"
+#include "game/data/Language.h"
 #include "game/gui/HintWindow.h"
 #include "game/hud/WindowController.h"
 #include "game/level/Level.h"
@@ -15,7 +16,6 @@
 #include "game/units/UnitNameModifiers.h"
 
 #include "engine/display/MovieClip.h"
-#include "engine/display/TextField.h"
 #include "engine/events/Event.h"
 
 #include <algorithm>
@@ -205,7 +205,7 @@ namespace takeover {
                 else
                     hintText += ", ";
 
-                hintText += name;
+                hintText += language::translate(name);
             }
         }
 

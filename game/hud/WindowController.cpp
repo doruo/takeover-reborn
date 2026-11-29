@@ -12,7 +12,6 @@
 #include "game/sim/battle/Combatant.h"
 #include "game/squads/SquadView.h"
 
-#include "engine/audio/Sound.h"
 #include "engine/display/MovieClip.h"
 #include "engine/display/TextField.h"
 #include "engine/events/Event.h"
@@ -122,7 +121,7 @@ namespace takeover {
             // Like the original, the colored text is read back from the field.
             auto* field = kiln::symbols::child<kiln::TextField>(image, "textDamage");
             field->setHtmlText(damage);
-            damage = field->htmlText() + "  (" + attackSpeed + ")";
+            damage = field->htmlText() + "  <FONT>(" + attackSpeed + ")</FONT>";
         }
 
         kiln::symbols::setHtmlText(image, "textDamage", damage);
@@ -152,7 +151,7 @@ namespace takeover {
                 const std::string param = parts.size() > 1 ? parts[1] : "";
                 const std::string name = AbilityEffect::displayName(parts[0], param, bonus);
                 const std::string description = AbilityEffect::description(parts[0], param, bonus);
-                text += "<br>" + name + " ( <FONT COLOR='#999999'>" + description + "</FONT>)";
+                text += "<br><FONT>" + name + "</FONT> ( <FONT COLOR='#999999'>" + description + "</FONT>)";
 
                 if (name == AbilityEffect::NAME_MECHANISM || name == AbilityEffect::NAME_UNDEAD)
                     moraleNone = true;
