@@ -72,7 +72,7 @@ takeover-reborn/
 │  ├─ Main.*             the screen flow
 │  └─ Launcher.cpp       command line, data, language, window
 ├─ data/                 game content in JSON, fonts, languages
-├─ tools/                replay.sh, package.sh
+├─ tools/                replay.sh and its scripts in replays/, package.sh
 ├─ packaging/            launcher and readme of the release archive
 ├─ docs/                 these notes, and the decompiled original in archive/
 └─ assets/               made by assetpack from takeover.swf, not committed
@@ -152,8 +152,8 @@ visual and sound choices never change the course of a battle.
 
 ### Content as data
 
-Everything that can be described is in `data/`, loaded once by `GameData`
-(`//` comments are allowed).
+Everything that can be described is in `data/`, loaded once by `GameData`.
+`DATA.md` describes the fields.
 
 | File | Content |
 |---|---|
@@ -169,12 +169,25 @@ Everything that can be described is in `data/`, loaded once by `GameData`
 ### Languages
 
 English is the language of the code, and each English text is its own key.
-A language file maps English texts to translated ones, numbers become `{n}`,
-and `\n` separates the lines of a text drawn in the SWF. A text without
-translation shows in English.
+Every text shown goes through the translation, whatever its source, the SWF
+(fields and static texts), the data files or the code. A language file maps
+English texts to translated ones.
 
-`takeover --lang fr --texts texts.json` plays in French and writes every text
-still to translate into `texts.json`.
+* Numbers become `{n}`, so "+15% infantry HP" and "+30% infantry HP" share
+  the key "+{n}% infantry HP".
+* HTML is translated run by run, the text between two tags.
+* A text in capitals without a translation of its own takes the translation
+  of its lowercase form, in capitals. "Guards" also translates "GUARDS".
+* `\n` separates the lines of a text drawn in the SWF.
+* A text without translation shows in English.
+
+`data/lang/fr.json` holds every text of the game, so a new language starts as
+a copy of it. `takeover --lang xx --texts texts.json` plays in that language
+and writes every text still missing into `texts.json`, the texts of the SWF
+included even when the game doesn't show them.
+
+The titles drawn as vector art ("CHOOSE CAMPAIGN", "EDICTS") are pictures,
+not texts, and stay in English.
 
 ### Saves
 
@@ -194,7 +207,9 @@ Profiles are saved as JSON in `~/.local/share/takeover/profiles.json`
 ## Verification
 
 * **Replays.** `tools/replay.sh record` plays six battles from a fixed seed,
-  the computer playing both sides, and keeps 72 screenshots.
+  the computer playing both sides, and the scripts of `tools/replays`, which
+  click and drag through the menus and the tutorials like a player. It keeps
+  their screenshots.
   `tools/replay.sh check` plays them again after a change and lists the
   screenshots that differ, byte for byte. A refactor must give "No change".
   When only the look changes, the HUD strip of each screenshot shows the
@@ -202,8 +217,6 @@ Profiles are saved as JSON in `~/.local/share/takeover/profiles.json`
 * **Options for tests.** `--seed N` fixes every random number, `--level C-L`
   starts a battle directly, `--autoplay` lets the computer play for the
   player, `--script FILE` clicks, drags and takes screenshots without a window.
-* **Interactions.** Replays never click, so player input is checked with
-  scripts through the tutorials.
 * **Rendering.** `kiln/tools/clipview` renders any clip at any frame to PNG.
 * **Memory.** An AddressSanitizer build
   (`-DCMAKE_CXX_FLAGS="-fsanitize=address,undefined"`) runs the same scripts.
