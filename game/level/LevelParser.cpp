@@ -152,47 +152,31 @@ namespace takeover {
     }
 
     void LevelParser::fillLayer() {
-
         kiln::RasterGraphicLayer& layer = level_->rasterLayer();
+        constexpr int units = kiln::RasterGraphicLayer::LAYER_UNIT;
 
-        for (const auto& location : level_->land().allObjectsMatrix()) {
+        // The look of the location a node stands in.
+        const auto locationOf = [&](const NodeContent& node) {
+            return level_->land().locationView(level_->battle().getGraphNodes().getObject(node.nodeDescription.get())->locationNum);
+        };
 
-            for (const auto& object : location) {
-                layer.addRGLObject(object, kiln::RasterGraphicLayer::LAYER_UNIT);
-            }
+        for (const auto& location : level_->land().allObjectsMatrix())
+            for (const auto& object : location)
+                layer.addRGLObject(object, units);
 
-            for (const auto& [index, node] : level_->battle().getKeyNodes().objects()) {
-
-                auto content = level_->viewOf<StrongholdView>(node.get());
-                layer.addRGLObject(content, kiln::RasterGraphicLayer::LAYER_UNIT);
-
-                content->setLocationType(
-                    level_->land()
-                    .locationView(level_->battle().getGraphNodes()
-                    .getObject(node->nodeDescription.get())->locationNum)
-                );
-            }
+        for (const auto& [index, node] : level_->battle().getKeyNodes().objects()) {
+            auto view = level_->viewOf<StrongholdView>(node.get());
+            layer.addRGLObject(view, units);
+            view->setLocationType(locationOf(*node));
         }
 
-        for (const auto& [index, chest] : level_->battle().getChests().objects()) {
+        for (const auto& [index, chest] : level_->battle().getChests().objects())
+            layer.addRGLObject(level_->viewOf<ChestView>(chest.get()), units);
 
-            layer.addRGLObject(
-                level_->viewOf<ChestView>(chest.get()),
-                kiln::RasterGraphicLayer::LAYER_UNIT
-            );
-
-            for (const auto& [index, place] : level_->battle().getBuildPlaces().objects()) {
-
-                auto buildPlace = level_->viewOf<BuildPlaceView>(place.get());
-                layer.addRGLObject(buildPlace, kiln::RasterGraphicLayer::LAYER_UNIT);
-
-                buildPlace->setLocationType(
-                    level_->land()
-                    .locationView(
-                        level_->battle().getGraphNodes()
-                        .getObject(place->nodeDescription.get())->locationNum)
-                    );
-            }
+        for (const auto& [index, place] : level_->battle().getBuildPlaces().objects()) {
+            auto view = level_->viewOf<BuildPlaceView>(place.get());
+            layer.addRGLObject(view, units);
+            view->setLocationType(locationOf(*place));
         }
     }
 
