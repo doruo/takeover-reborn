@@ -1,0 +1,22 @@
+# --level 0-0
+wait 150
+shot 01.png
+click 450 370       # the castle opens its window
+wait 30
+shot 02.png
+click 140 355       # hire the guards
+wait 260
+shot 03.png
+move 449 277
+wait 2
+press 449 277       # drag the guards onto the road
+wait 2
+move 400 250
+wait 2
+move 305 255
+wait 2
+shot 04.png
+release 305 255
+wait 150
+shot 05.png
+quit

@@ -1,0 +1,29 @@
+#
+wait 90
+click 400 540       # the preloader's start
+wait 500
+shot 01.png         # the story
+click 740 580       # skip it
+wait 100
+shot 02.png         # the title screen
+click 400 530       # start
+wait 100
+shot 03.png         # the profiles
+click 420 250       # a new game
+wait 100
+shot 04.png         # the campaigns
+click 400 300       # Westaria
+wait 150
+shot 05.png         # the campaign map
+click 620 520       # edicts
+wait 100
+shot 06.png         # the edicts
+click 620 520       # back to the map
+wait 100
+click 140 215       # the first mission
+wait 100
+shot 07.png         # its briefing
+click 140 313       # to battle
+wait 200
+shot 08.png         # the battle
+quit

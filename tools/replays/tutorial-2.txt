@@ -1,0 +1,10 @@
+# --level 0-1
+wait 150
+shot 01.png
+click 491 352       # the build site opens its window
+wait 30
+shot 02.png
+click 250 350       # build a farm
+wait 300
+shot 03.png
+quit
