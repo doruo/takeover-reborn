@@ -1,15 +1,3 @@
-// The spells. Their order sets their icon frames.
-//
-// slot          position in the spell bar, 4 for the ultimate power
-// cost          mana. power and time depend on the spell, time in seconds
-// unlockedBy    the edict value that makes the spell available
-// powerEdict    edict value that raises the power, in percent
-// durationEdict edict value added to the time
-// effect        what casting does, see level/Level.cpp. banner and summon
-//               take their clips or unit from the fields of the same name
-// aiTarget      where the computer casts it, see sim/level/LevelAi.cpp
-// clips         effects rendered before the battle starts
-// announcement  clip shown before an ultimate power strikes
 [
     {
         "id": "lords_judgement", "name": "LORD'S JUDGEMENT", "race": "Westaria", "slot": 1, "type": "spell", "cost": 150, "radius": 75, "power": 60, "time": 30,

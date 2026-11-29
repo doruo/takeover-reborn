@@ -1,6 +1,3 @@
-// The edict trees of the playable races. Each row opens once the campaign
-// has spent `requires` points, and every point of an edict gives its next
-// level. A level sets an edict value, see sim/battle/Edicts.h for the names.
 {
     "Westaria": [
         [

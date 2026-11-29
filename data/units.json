@@ -1,25 +1,3 @@
-// The kinds of squads.
-//
-// race, type, tier   the stronghold recruits the unit of its race, type and
-//                    tier. Bandits are the neutral monsters of the maps.
-// count              soldiers in a squad
-// damage             minimum and maximum per hit
-// attackSpeed        tenths of a second between two hits
-// range              0 for melee squads. meleePenalty is the damage lost in melee
-// upkeep             supply used
-// abilities          name and optional value, see sim/abilities/Abilities.cpp
-// animation          frames and scale of the battle clips (none for the older
-//                    art set), attack animation speed, where missiles start
-//                    and appear, walk animation speed, missile flight time in
-//                    tenths of a second
-// sounds             only the ones that differ from the defaults of the type
-//                    attack sword, shoot bow (siege for Siege), hit arrow
-//                    (siege), death man (horse for Cavalry, siege), send
-//                    soldiers (horses, siege, crowd for Magic), cry soldiers
-//                    (none for Siege)
-// giant              large body, longer melee reach
-// edicts             edicts that only change this unit, as cost (percent of
-//                    the cost), extraUnits (soldiers) and regeneration
 [
     {
         "id": "guards", "name": "Guards", "race": "Westaria", "type": "Infantry", "tier": 1,

@@ -1,8 +1,3 @@
-// The achievements shown in the badges room, in this order.
-//
-// metric     what the game measures, see progress/Badges.h
-// threshold  the badge unlocks once the metric reaches it
-// icon       frame of the badge icon
 [
     { "id": "westaria_campaign_complete", "metric": "METRIC_WESTARIA_MISSIONS_COMPLETED", "threshold": 8, "icon": 1,
       "name": "Valor of the West", "description": "Complete the Duchy of Westaria campaign" },
