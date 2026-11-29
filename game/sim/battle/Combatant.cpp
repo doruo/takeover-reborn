@@ -1,6 +1,6 @@
 #include "game/sim/battle/Combatant.h"
 
-#include "game/framework/core/As3.h"
+#include "engine/core/As3.h"
 #include "game/sim/battle/ArmyStat.h"
 #include "game/sim/spells/SpellInfo.h"
 
@@ -110,11 +110,11 @@ namespace takeover {
         bonus.freezeDurationBonus = b.value(Bonus::FREEZE_DURATION);
         bonus.xpFactor = b.factor(Bonus::XP_RATE);
 
-        if (&stat == &ArmyStat::GIANTBOTS)
-            bonus.regenFactor = b.value(Bonus::GIANTBOTS_REGENERATION) / 100.0;
+        if (stat.regenerationEdict >= 0)
+            bonus.regenFactor = b.value(stat.regenerationEdict) / 100.0;
 
-        if (&stat == &ArmyStat::IMMORTALS)
-            bonus.addUnit = b.value(Bonus::IMMORTALS_EXTRA_UNITS);
+        if (stat.extraUnitsEdict >= 0)
+            bonus.addUnit = b.value(stat.extraUnitsEdict);
 
         if (ArmyStat::hasAbility("Mechanism", stat.abilities))
             bonus.mechanismCritChance = b.value(Bonus::MECHANISM_CRIT);
@@ -123,87 +123,19 @@ namespace takeover {
     }
 
     std::vector<const SpellInfo*> Combatant::raceSpells(Race race) {
+        // The spell bar, slots 1 to 3 (the ultimate power has its own button).
+        std::vector<const SpellInfo*> spells(3, nullptr);
 
-        switch (race) {
+        for (const SpellInfo* spell : SpellInfo::all())
+            if (spell->race == race && spell->level >= 1 && spell->level <= 3 && spell->type != SpellInfo::TYPE_ULTIMATE)
+                spells[static_cast<std::size_t>(spell->level - 1)] = spell;
 
-            case Race::TheEmpire:
-                return {
-                    &SpellInfo::TERROR,
-                    &SpellInfo::RAISE_THE_DEAD,
-                    &SpellInfo::BANNER_OF_DESECRATION
-                };
-
-            case Race::Westaria:
-                return {
-                    &SpellInfo::LORDS_JUDGEMENT,
-                    &SpellInfo::BANNER_OF_CONSECRATION,
-                    &SpellInfo::BANNER_OF_HEROISM
-                };
-
-            case Race::TheKhaganate:
-                return {
-                    &SpellInfo::SUMMON_STONEWORMS,
-                    &SpellInfo::DISENTOMB,
-                    &SpellInfo::BANNER_OF_BLOODLUST
-                };
-
-            case Race::TheCult:
-                return {
-                    &SpellInfo::ICE_BLAST,
-                    &SpellInfo::FROST_ENCHANTMENT,
-                    &SpellInfo::BANNER_OF_LIBERATION
-                };
-
-            case Race::Bandits:
-                return {
-                    nullptr,
-                    nullptr,
-                    nullptr
-                };
-        }
-
-        return {};
+        return spells;
     }
 
-int Combatant::spellUnlockValue(const SpellInfo* spell, const EdictBonuses& b) {
-    if (spell == &SpellInfo::LORDS_JUDGEMENT)
-        return b.value(Bonus::LORDS_JUDGEMENT);
-
-    if (spell == &SpellInfo::BANNER_OF_CONSECRATION)
-        return b.value(Bonus::BANNER_OF_CONSECRATION);
-
-    if (spell == &SpellInfo::BANNER_OF_HEROISM)
-        return b.value(Bonus::BANNER_OF_HEROISM);
-
-    if (spell == &SpellInfo::SUMMON_STONEWORMS)
-        return b.value(Bonus::SUMMON_STONEWORMS);
-
-    if (spell == &SpellInfo::DISENTOMB)
-        return b.value(Bonus::DISENTOMB);
-
-    if (spell == &SpellInfo::BANNER_OF_BLOODLUST)
-        return b.value(Bonus::BANNER_OF_BLOODLUST);
-
-    if (spell == &SpellInfo::ICE_BLAST)
-        return b.value(Bonus::ICE_BLAST);
-
-    if (spell == &SpellInfo::FROST_ENCHANTMENT)
-        return b.value(Bonus::FROST_ENCHANTMENT);
-
-    if (spell == &SpellInfo::BANNER_OF_LIBERATION)
-        return b.value(Bonus::BANNER_OF_LIBERATION);
-
-    if (spell == &SpellInfo::TERROR)
-        return b.value(Bonus::TERROR);
-
-    if (spell == &SpellInfo::RAISE_THE_DEAD)
-        return b.value(Bonus::RAISE_THE_DEAD);
-
-    if (spell == &SpellInfo::BANNER_OF_DESECRATION)
-        return b.value(Bonus::BANNER_OF_DESECRATION);
-
-    return 0;
-}
+    int Combatant::spellUnlockValue(const SpellInfo* spell, const EdictBonuses& b) {
+        return spell != nullptr && spell->unlockEdict >= 0 ? b.value(spell->unlockEdict) : 0;
+    }
 
     // /----- IDENTITY -----/
 
@@ -215,7 +147,7 @@ int Combatant::spellUnlockValue(const SpellInfo* spell, const EdictBonuses& b) {
 
         const double extraSquads = std::min(squadsCount_, 10) - 1;
         const double factor = (100 - (30 + extraSquads * 5)) / 100;
-        return static_cast<int>(as3::round(std::max(goldSpeed_ * factor, 1.0)));
+        return static_cast<int>(kiln::as3::round(std::max(goldSpeed_ * factor, 1.0)));
     }
 
     int Combatant::getSupplyModifierPercent() const {
@@ -233,7 +165,7 @@ int Combatant::spellUnlockValue(const SpellInfo* spell, const EdictBonuses& b) {
         const int base = type == SupplyBuildingType::Empty ? 0 : 150;
 
         return static_cast<int>(
-            as3::round(base * bonuses.factor(Bonus::SUPPLY_BUILDINGS_COST))
+            kiln::as3::round(base * bonuses.factor(Bonus::SUPPLY_BUILDINGS_COST))
         );
     }
 
@@ -288,10 +220,10 @@ int Combatant::spellUnlockValue(const SpellInfo* spell, const EdictBonuses& b) {
     ArmyStat* Combatant::getArmyStat(UnitType type) const { return ArmyStat::find(race_, type, getTier(type)); }
 
     int Combatant::getUnitCost(const ArmyStat& stat) const {
-        if (&stat != &ArmyStat::ANCIENT_RAIDERS && &stat != &ArmyStat::IMMORTALS)
+        if (stat.costEdict < 0)
             return stat.cost;
 
-        return static_cast<int>(as3::round(stat.cost * bonuses.factor(Bonus::UNDEAD_COST)));
+        return static_cast<int>(kiln::as3::round(stat.cost * bonuses.factor(stat.costEdict)));
     }
 
     bool Combatant::canBuy(const ArmyStat& stat) const {

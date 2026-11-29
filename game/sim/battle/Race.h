@@ -1,9 +1,8 @@
-// Race.h - the factions and unit categories (original: Haxe enums
-// battle/_SafeStr_861 and _SafePkg_805/_SafeStr_806 with the helpers of
-// _SafePkg_805/_SafeCls_804).
+// Race.h - the factions and unit categories.
 #pragma once
 
 #include <string>
+#include <string_view>
 
 namespace takeover {
 
@@ -16,13 +15,17 @@ namespace takeover {
     [[nodiscard]] inline int index(UnitType type) { return static_cast<int>(type); }
     [[nodiscard]] std::string raceTag(Race race); ///< Haxe enum constructor name ("Westaria"...).
 
+    /// The race of a data file name ("Empire", "Westaria", "Khaganate", "Cult",
+    /// "Bandits"). Throws std::invalid_argument for an unknown name.
+    [[nodiscard]] Race raceFromName(std::string_view name);
+
     namespace unit_types {
 
-        inline constexpr int COUNT = 5;                         ///< Original: _SafeStr_811.
-        [[nodiscard]] UnitType fromString(const std::string& name, bool* ok = nullptr); ///< _SafeStr_807
-        [[nodiscard]] std::string toString(UnitType type);      ///< Original: _SafeStr_810.
-        [[nodiscard]] UnitType fromInt(int value);              ///< Original: _SafeStr_808 (>= 4 is Magic).
-        [[nodiscard]] inline int toInt(UnitType type) { return static_cast<int>(type); } ///< _SafeStr_809
+        inline constexpr int COUNT = 5;
+        [[nodiscard]] UnitType fromString(const std::string& name, bool* ok = nullptr);
+        [[nodiscard]] std::string toString(UnitType type);
+        [[nodiscard]] UnitType fromInt(int value);
+        [[nodiscard]] inline int toInt(UnitType type) { return static_cast<int>(type); }
 
     } // namespace unit_types
 

@@ -1,5 +1,5 @@
 // TitleScreen.h - the title screen with START, and its animated background
-// with the logos (original: gui/TitleScreen and gui/TitleScreenBack).
+// with the logos.
 #pragma once
 
 #include "game/gui/Branding.h"
@@ -7,10 +7,9 @@
 
 namespace takeover {
 
-    /// Original: gui/TitleScreenBack.
     class TitleScreenBack {
     public:
-        explicit TitleScreenBack(engine::MovieClip* background);
+        explicit TitleScreenBack(kiln::MovieClip* background);
         void dispose() { branding_.reset(); }
 
     private:
@@ -30,7 +29,7 @@ namespace takeover {
         std::unique_ptr<TitleScreenBack> background_;
     };
 
-    /// The animated introduction before the title (original: gui/GameIntro).
+    /// The animated introduction before the title.
     class GameIntro : public GameScreen {
     public:
         static constexpr int BUT_SKIP = 0;
@@ -41,8 +40,7 @@ namespace takeover {
         void initButtonsBlock() override;
     };
 
-    /// "Campaign complete": choose another campaign or keep this one
-    /// (original: gui/VictoryScreen).
+    /// "Campaign complete": choose another campaign or keep this one.
     class VictoryScreen : public GameScreen {
     public:
         static constexpr int BUT_YES = 0;

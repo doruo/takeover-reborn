@@ -1,6 +1,6 @@
 #include "game/GameBattle.h"
 
-#include "game/framework/input/KeyboardDevice.h"
+#include "engine/input/KeyboardDevice.h"
 #include "game/hud/WindowController.h"
 #include "game/level/Level.h"
 #include "game/level/LevelParser.h"
@@ -36,16 +36,16 @@ namespace takeover {
         level_->update(timeElapsed);
 
         if (isMissionOver())
-            signalMissionOver.dispatch(level_->getMissionResultPtr());
+            signalMissionOver.dispatch(level_->battle().getMissionResultPtr());
 
         GameState::update(timeElapsed);
     }
 
-    std::shared_ptr<MissionResult> GameBattle::missionStats() const { return level_->getMissionResultPtr(); }
-    Signal<Level*>& GameBattle::signalStatsChanged() { return level_->signalStatsChanged; }
+    std::shared_ptr<MissionResult> GameBattle::missionStats() const { return level_->battle().getMissionResultPtr(); }
+    kiln::Signal<Level*>& GameBattle::signalStatsChanged() { return level_->signalStatsChanged; }
 
     void GameBattle::initVisualBlock() {
-        image_ = std::make_shared<engine::Sprite>();
+        image_ = std::make_shared<kiln::Sprite>();
         level_ = LevelParser::parse(def_);
         image_->addChild(level_->view());
         image_->addChild(level_->cursorLayer());
@@ -53,8 +53,8 @@ namespace takeover {
         image_->addChild(level_->topLayer());
         initHud();
 
-        for (const auto& [index, node] : level_->getKeyNodes().objects())
-            static_cast<FKeyNodeContent&>(*node).addViewsTo(*windows_->image());
+        for (const auto& [index, node] : level_->battle().getKeyNodes().objects())
+            level_->viewOf<StrongholdView>(node.get())->addViewsTo(*windows_->image());
 
         level_->precache(def_.levelNum);
     }
@@ -94,10 +94,10 @@ namespace takeover {
             lock = process->process(dt, lock) || lock;
     }
 
-    bool GameBattle::isMissionOver() const { return level_->getMissionResult()->missionOverStatus != MissionResult::IN_PROGRESS; }
+    bool GameBattle::isMissionOver() const { return level_->battle().getMissionResult()->missionOverStatus != MissionResult::IN_PROGRESS; }
 
     void GameBattle::initHud() {
-        hud_ = std::make_shared<engine::Sprite>();
+        hud_ = std::make_shared<kiln::Sprite>();
         image_->addChild(hud_);
         panel_ = std::make_shared<GamePanel>();
         panel_->init(*level_);
@@ -178,7 +178,7 @@ namespace takeover {
 
     void GameBattle::onUltimateButton(int id) {
         if (id == GamePanel::BUT_USPELL)
-            level_->castUltimateSpell(level_->player());
+            level_->battle().castUltimateSpell(level_->player());
     }
 
     void GameBattle::onSpellModeOff() { panel_->releaseSpellButtons(); }
@@ -196,29 +196,30 @@ namespace takeover {
             level_->signalSquadBought.addListener(this, &GameBattle::onBuySquad_Tutorial1);
             level_->signalSquadKilled.addListener(this, &GameBattle::onKillSquad_Tutorial1);
             level_->signalNodeCaptured.addListener(this, &GameBattle::onKeyNodeCaptured_Tutorial1);
-            level_->aiDisabled = true;
+            level_->battle().aiDisabled = true;
             enableSpells(false);
 
             // The Empire starts with exactly two squads of undying warriors.
-            Combatant* enemy = level_->getCombatantByRace(Race::TheEmpire);
-            level_->clearNodeIncomes(enemy);
+            ArmyStat& undying = ArmyStat::get("undying_warriors");
+            Combatant* enemy = level_->battle().getCombatantByRace(Race::TheEmpire);
+            level_->battle().clearNodeIncomes(enemy);
             enemy->setMana(0);
-            enemy->setGoldForDebug(ArmyStat::UNDYING_WARRIORS.cost + ArmyStat::UNDYING_WARRIORS.cost);
+            enemy->setGoldForDebug(undying.cost * 2);
             WindowContentManager::LOCK_UNIT_ABOVE = 0;
-            ArmyStat::UNDYING_WARRIORS.upkeep = 0;
+            undying.upkeep = 0;
 
-            for (const auto& node : level_->keyNodesOf(enemy->description.get())) {
+            for (const auto& node : level_->battle().keyNodesOf(enemy->description.get())) {
                 node->supplyIncome = 1;
 
                 if (node->getType() == KeyNodeType::Town) {
-                    tutor1EnemySquad_ = level_->buyUnit(&ArmyStat::UNDYING_WARRIORS, *node).get();
+                    tutor1EnemySquad_ = level_->battle().buyUnit(&undying, *node).get();
                     tutor1EnemyTown_ = node.get();
                 } else {
-                    level_->buyUnit(&ArmyStat::UNDYING_WARRIORS, *node);
+                    level_->battle().buyUnit(&undying, *node);
                 }
             }
 
-            ArmyStat::UNDYING_WARRIORS.upkeep = 1;
+            undying.upkeep = 1;
         } else if (def_.levelUID == 2) {
             level_->signalSupplyBuilt.addListener(this, &GameBattle::onSupplyBuilt_Tutorial2);
             level_->signalSquadBought.addListener(this, &GameBattle::onBuySquad_Tutorial2);
@@ -229,29 +230,31 @@ namespace takeover {
             Combatant& player = level_->player();
             player.setGoldForDebug(player.getGold() + player.getSupplyCost(SupplyBuildingType::Mine) +
                                    player.getSupplyCost(SupplyBuildingType::Obelisk));
-            level_->buildSupplyOfType(player, SupplyBuildingType::Mine);
-            level_->buildSupplyOfType(player, SupplyBuildingType::Obelisk);
+            level_->battle().buildSupplyOfType(player, SupplyBuildingType::Mine);
+            level_->battle().buildSupplyOfType(player, SupplyBuildingType::Obelisk);
             WindowContentManager::UNLOCK_OBELISK = false;
             WindowContentManager::UNLOCK_MINE = false;
             enableSpells(false);
-            Combatant* enemy = level_->getCombatantByRace(Race::TheKhaganate);
-            enemy->setGoldForDebug(ArmyStat::WARRIORS.cost * 3 + ArmyStat::HUNTERS.cost +
+            Combatant* enemy = level_->battle().getCombatantByRace(Race::TheKhaganate);
+            ArmyStat& warriors = ArmyStat::get("warriors");
+            ArmyStat& hunters = ArmyStat::get("hunters");
+            enemy->setGoldForDebug(warriors.cost * 3 + hunters.cost +
                                    enemy->getSupplyCost(SupplyBuildingType::Village) + enemy->getSupplyCost(SupplyBuildingType::Mine));
-            level_->buildSupplyOfType(*enemy, SupplyBuildingType::Village);
-            level_->refreshIncome(enemy);
+            level_->battle().buildSupplyOfType(*enemy, SupplyBuildingType::Village);
+            level_->battle().refreshIncome(enemy);
 
-            for (const auto& node : level_->keyNodesOf(enemy->description.get())) {
+            for (const auto& node : level_->battle().keyNodesOf(enemy->description.get())) {
                 if (node->getType() == KeyNodeType::MagicTower) {
-                    level_->buyUnit(&ArmyStat::WARRIORS, *node);
+                    level_->battle().buyUnit(&warriors, *node);
                 } else {
-                    level_->buyUnit(&ArmyStat::WARRIORS, *node);
-                    level_->buyUnit(&ArmyStat::WARRIORS, *node);
-                    level_->buyUnit(&ArmyStat::HUNTERS, *node);
+                    level_->battle().buyUnit(&warriors, *node);
+                    level_->battle().buyUnit(&warriors, *node);
+                    level_->battle().buyUnit(&hunters, *node);
                     node->aiDefendersWanted = 3;
                 }
             }
 
-            level_->aiDisabled = true;
+            level_->battle().aiDisabled = true;
         }
     }
 
@@ -265,7 +268,7 @@ namespace takeover {
         WindowContentManager::UNLOCK_VILAGE = true;
 
         if (level_)
-            level_->aiDisabled = false;
+            level_->battle().aiDisabled = false;
 
         signalTutorialEvent.dispose();
     }
@@ -281,11 +284,11 @@ namespace takeover {
     }
 
     bool GameBattle::isOwnCastle(NodeContent* node) const {
-        auto* keyNode = dynamic_cast<FKeyNodeContent*>(node);
-        if (keyNode == nullptr || keyNode->getType() != KeyNodeType::Castle)
+        auto* keyNode = level_->viewOf<StrongholdView>(node).get();
+        if (keyNode == nullptr || keyNode->node().getType() != KeyNodeType::Castle)
             return false;
 
-        return keyNode->owner->compare(*level_->player().description);
+        return keyNode->node().owner->compare(*level_->player().description);
     }
 
     void GameBattle::onWindowOpened_Tutorial1(WindowInfo* info) {
@@ -298,8 +301,8 @@ namespace takeover {
             signalTutorialEvent.dispatch(EVENT_LVL1_CASTLE_MENU_CLOSES);
     }
 
-    void GameBattle::onBuySquad_Tutorial1(FSquad* squad) {
-        if (squad->getRace() != Race::Westaria)
+    void GameBattle::onBuySquad_Tutorial1(SquadView* squad) {
+        if (squad->squad().getRace() != Race::Westaria)
             return;
 
         signalTutorialEvent.dispatch(EVENT_LVL1_GUARDS_PURCHASING_STARTED);
@@ -308,7 +311,7 @@ namespace takeover {
         level_->setStatsDirty(true);
 
         // The enemy squad comes out to fight.
-        tutor1EnemySquad_->commandMoveHome(Point2D(340, 290 * LevelVisual::Y_KOEFF));
+        tutor1EnemySquad_->commandMoveHome(Point2D(340, 290 * Level::Y_KOEFF));
     }
 
     void GameBattle::onKillSquad_Tutorial1(Squad* squad) {
@@ -319,10 +322,10 @@ namespace takeover {
         signalTutorialEvent.dispatch(EVENT_LVL1_ENEMY_SQUAD_DESTROYED);
         level_->signalSquadKilled.removeListener(this, &GameBattle::onKillSquad_Tutorial1);
         WindowContentManager::LOCK_UNIT_ABOVE = 1;
-        Combatant* enemy = level_->getCombatantByRace(Race::TheEmpire);
-        enemy->addGold(ArmyStat::UNDYING_WARRIORS.cost);
-        level_->buyUnit(&ArmyStat::UNDYING_WARRIORS, *tutor1EnemyTown_);
-        level_->aiDisabled = false;
+        Combatant* enemy = level_->battle().getCombatantByRace(Race::TheEmpire);
+        enemy->addGold(ArmyStat::get("undying_warriors").cost);
+        level_->battle().buyUnit(&ArmyStat::get("undying_warriors"), *tutor1EnemyTown_);
+        level_->battle().aiDisabled = false;
     }
 
     void GameBattle::onKeyNodeCaptured_Tutorial1(KeyNode* node) {
@@ -330,12 +333,12 @@ namespace takeover {
             return;
 
         tutor1EnemyTown_ = nullptr;
-        signalTutorialEvent.dispatch(EVENT_LVL1_TOWN_SIEZED);
+        signalTutorialEvent.dispatch(EVENT_LVL1_TOWN_SEIZED);
         level_->signalNodeCaptured.removeListener(this, &GameBattle::onKeyNodeCaptured_Tutorial1);
-        Combatant* enemy = level_->getCombatantByRace(Race::TheEmpire);
-        enemy->addGold(ArmyStat::UNDYING_WARRIORS.cost);
-        level_->reinitNodes(enemy);
-        level_->refreshIncome(enemy);
+        Combatant* enemy = level_->battle().getCombatantByRace(Race::TheEmpire);
+        enemy->addGold(ArmyStat::get("undying_warriors").cost);
+        level_->battle().reinitNodes(enemy);
+        level_->battle().refreshIncome(enemy);
         level_->setStatsDirty(true);
     }
 
@@ -349,15 +352,15 @@ namespace takeover {
         }
     }
 
-    void GameBattle::onBuySquad_Tutorial2(FSquad* squad) {
-        if (squad->getRace() == Race::Westaria) {
+    void GameBattle::onBuySquad_Tutorial2(SquadView* squad) {
+        if (squad->squad().getRace() == Race::Westaria) {
             level_->signalSquadBought.removeListener(this, &GameBattle::onBuySquad_Tutorial2);
             signalTutorialEvent.dispatch(EVENT_LVL2_SQUAD_PURCHASING_STARTED);
         }
     }
 
-    void GameBattle::onUnitAttack_Tutorial2(FUnit* unit) {
-        if (unit->getArmyStat() == &ArmyStat::OGRE) {
+    void GameBattle::onUnitAttack_Tutorial2(UnitView* view) {
+        if (view->unit().getArmyStat() == &ArmyStat::get("ogre")) {
             signalTutorialEvent.dispatch(EVENT_LVL2_FIGHT_WITH_OGRE_STARTED);
             level_->signalUnitAttack.removeListener(this, &GameBattle::onUnitAttack_Tutorial2);
             level_->signalHealBanner.addListener(this, &GameBattle::onHealBanner_Tutorial2);
@@ -366,12 +369,12 @@ namespace takeover {
     }
 
     void GameBattle::onKillSquad_Tutorial2(Squad* squad) {
-        if (squad->getArmyStat() == &ArmyStat::OGRE) {
+        if (squad->getArmyStat() == &ArmyStat::get("ogre")) {
             level_->signalSquadKilled.removeListener(this, &GameBattle::onKillSquad_Tutorial2);
             level_->signalHealBanner.removeListener(this, &GameBattle::onHealBanner_Tutorial2);
             signalTutorialEvent.dispatch(EVENT_LVL2_FIGHT_WITH_OGRE_FINISHED);
-            level_->aiDisabled = false;
-            level_->getCombatantByRace(Race::TheKhaganate)->setGoldForDebug(0);
+            level_->battle().aiDisabled = false;
+            level_->battle().getCombatantByRace(Race::TheKhaganate)->setGoldForDebug(0);
         } else if (level_->player().getArmyPower() == squad->getArmyStat()->upkeep) {
             // The player's last squad died: back to buying one.
             signalTutorialEvent.dispatch(EVENT_LVL2_SQUAD_PURCHASING_STARTED);
@@ -383,18 +386,18 @@ namespace takeover {
     void GameBattle::onHealBanner_Tutorial2() {
         level_->signalSquadKilled.removeListener(this, &GameBattle::onKillSquad_Tutorial2);
         level_->signalHealBanner.removeListener(this, &GameBattle::onHealBanner_Tutorial2);
-        level_->aiDisabled = false;
+        level_->battle().aiDisabled = false;
         signalTutorialEvent.dispatch(EVENT_LVL2_BANNER_SET);
     }
 
     void GameBattle::onKeyNodeCaptured_Tutorial2(KeyNode* node) {
-        Combatant* owner = level_->getCombatants().getObject(node->owner.get());
+        Combatant* owner = level_->battle().getCombatants().getObject(node->owner.get());
         if (owner == nullptr || owner->getRace() != Race::Westaria)
             return;
 
         switch (node->getType()) {
         case KeyNodeType::MagicTower:
-            signalTutorialEvent.dispatch(EVENT_LVL2_MAGIC_TOWER_SIEZED);
+            signalTutorialEvent.dispatch(EVENT_LVL2_MAGIC_TOWER_SEIZED);
             level_->player().forceEnableUltimate();
             level_->player().forceMaxUltimateTime();
             panel_->setUltimateVisible(true);
@@ -403,7 +406,7 @@ namespace takeover {
             level_->setStatsDirty(true);
             break;
         case KeyNodeType::Castle:
-            signalTutorialEvent.dispatch(EVENT_LVL2_CASTLE_SIEZED);
+            signalTutorialEvent.dispatch(EVENT_LVL2_CASTLE_SEIZED);
             break;
         default:
             return;
@@ -416,7 +419,7 @@ namespace takeover {
         if (node->getType() != KeyNodeType::MagicTower)
             return;
 
-        Combatant* owner = level_->getCombatants().getObject(node->owner.get());
+        Combatant* owner = level_->battle().getCombatants().getObject(node->owner.get());
         if (owner->description == level_->player().description && node->isActive()) {
             level_->player().forceEnableUltimate(0);
             level_->signalNodeChecked.removeListener(this, &GameBattle::onTowerChecked_Tutorial2);
@@ -424,7 +427,7 @@ namespace takeover {
     }
 
     void GameBattle::onUltimateCast_Tutorial2(const SpellInfo* spell) {
-        if (spell == &SpellInfo::SIGN_OF_THE_ADVENT) {
+        if (spell->key == "sign_of_the_advent") {
             level_->signalNodeChecked.removeListener(this, &GameBattle::onTowerChecked_Tutorial2);
             level_->signalUltimateCast.removeListener(this, &GameBattle::onUltimateCast_Tutorial2);
             signalTutorialEvent.dispatch(EVENT_LVL2_ULTIMATE_CAST);

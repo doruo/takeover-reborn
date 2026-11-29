@@ -1,8 +1,7 @@
-// GameStorage.h - the three profile slots and their save file (original:
-// GameStorage). The Armor Games online saves ("AGI") are not ported.
+// GameStorage.h - the three profile slots and their save file, profiles.json.
 #pragma once
 
-#include "game/framework/core/Signal.h"
+#include "engine/core/Signal.h"
 #include "game/progress/Profile.h"
 
 #include <memory>
@@ -15,23 +14,22 @@ namespace takeover {
     public:
         static constexpr int PROFILES_COUNT = 3;
 
-        /// Dispatched once the storage is ready (original: _SafeStr_766).
-        Signal<> signalReady;
+        /// Dispatched once the storage is ready.
+        kiln::Signal<> signalReady;
 
-        void init(const std::string& storageName = "TOVER"); ///< _SafeStr_771
+        void init();
         void load();
         void save();
 
-        [[nodiscard]] Profile& currentProfile() { return *profiles_[static_cast<std::size_t>(current_)]; } ///< _SafeStr_748
-        [[nodiscard]] Profile& profile(int id) { return *profiles_[static_cast<std::size_t>(id)]; }        ///< _SafeStr_3585
-        void selectProfile(int id) { current_ = id; }                                                   ///< _SafeStr_3531
-        void createProfile(int id);                                                                     ///< _SafeStr_3532
-        void eraseProfile(int id) { profiles_[static_cast<std::size_t>(id)]->reset(); }                 ///< _SafeStr_3535
-        void copyProfile(int source, int target);                                                       ///< _SafeStr_3536
-        [[nodiscard]] bool isOnline() const { return false; }                                           ///< _SafeStr_3520
+        [[nodiscard]] Profile& currentProfile() { return *profiles_[static_cast<std::size_t>(current_)]; }
+        [[nodiscard]] Profile& profile(int id) { return *profiles_[static_cast<std::size_t>(id)]; }
+        void selectProfile(int id) { current_ = id; }
+        void createProfile(int id);
+        void eraseProfile(int id) { profiles_[static_cast<std::size_t>(id)]->reset(); }
+        void copyProfile(int source, int target);
+        [[nodiscard]] bool isOnline() const { return false; }
 
     private:
-        std::string storageName_ = "TOVER";
         std::vector<std::unique_ptr<Profile>> profiles_;
         int current_ = 0;
     };

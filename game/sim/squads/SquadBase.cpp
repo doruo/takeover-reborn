@@ -1,6 +1,6 @@
 #include "game/sim/squads/SquadBase.h"
 
-#include "game/framework/core/As3.h"
+#include "engine/core/As3.h"
 #include "game/sim/battle/ArmyStat.h"
 #include "game/sim/battle/Combatant.h"
 #include "game/sim/level/KeyNode.h"
@@ -82,11 +82,16 @@ namespace takeover {
         return *this;
     }
 
-    std::shared_ptr<Unit> SquadBase::createUnit(int) {
-        auto unit = std::make_shared<Unit>();
+    std::shared_ptr<Unit> SquadBase::createUnit(int index) {
         UnitDef def;
-        def.armyStat = &ArmyStat::ARCHERS;
+        def.squadId = getId();
+        def.armyStat = stat_;
+        def.armyStatBonus = bonus_;
+
+        auto unit = std::make_shared<Unit>();
+        notify(&Observer::onUnitCreated, index, unit);
         unit->init(def);
+        notify(&Observer::onUnitReady, index);
 
         return unit;
     }
@@ -267,7 +272,7 @@ namespace takeover {
         morale_->update(dt);
 
         if (previousActionState_ != actionState_) {
-            onActionStatusUpdated();
+            notify(&Observer::onActionChanged);
             previousActionState_ = actionState_;
         }
     }
@@ -305,6 +310,8 @@ namespace takeover {
 
         if (anyAlive)
             moraleChanged(status);
+
+        notify(&Observer::onMoraleChanged);
     }
 
     void SquadBase::addXP(double xp) {
@@ -312,10 +319,10 @@ namespace takeover {
         xp_ += xp * bonus_.xpFactor;
         const int after = getLevel();
         if (before < after)
-            makelevelUP(after);
+            levelUp(after);
     }
 
-    void SquadBase::makelevelUP(int level) {
+    void SquadBase::levelUp(int level) {
         maxHP_ = 0;
 
         for (auto& [index, unit] : units_) {
@@ -327,6 +334,8 @@ namespace takeover {
 
             maxHP_ += unit->getMaxHP();
         }
+
+        notify(&Observer::onLevelUp, level);
     }
 
     // /----- SPELLS -----/
@@ -432,7 +441,6 @@ namespace takeover {
     }
 
     void SquadBase::customDispose() {
-        beforeDispose();
         disposeMorale();
 
         for (auto& [index, unit] : units_)

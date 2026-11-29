@@ -1,7 +1,9 @@
 #include "game/data/CompanyInfo.h"
 
+#include "game/data/GameData.h"
+
 #include <algorithm>
-#include <array>
+#include <vector>
 
 namespace takeover {
 
@@ -21,33 +23,25 @@ namespace takeover {
         }
     }
 
-    Race CompanyInfo::getRace() const {
-        switch (id_) {
-        case WESTARIA: return Race::Westaria;
-        case CULT: return Race::TheCult;
-        case KHAGANATE: return Race::TheKhaganate;
-        default: return Race::Westaria;
-        }
-    }
+    Race CompanyInfo::getRace() const { return GameData::get().campaigns[static_cast<std::size_t>(id_)].race; }
 
     namespace XPConverter {
 
         namespace {
-            constexpr std::array<std::uint32_t, 14> kRankTable = {1000,  2200,  3800,  6000,  9000,  13000, 18200,
-                                                                  24800, 33000, 43000, 55000, 69200, 85800, 105000};
+            const std::vector<std::uint32_t>& rankTable() { return GameData::get().rankXp; }
         }
 
-        int rankCount() { return static_cast<int>(kRankTable.size()); }
+        int rankCount() { return static_cast<int>(rankTable().size()); }
 
         std::uint32_t rankOf(std::uint32_t xp) {
             std::uint32_t rank = 0;
-            while (rank < kRankTable.size() && xp >= kRankTable[rank])
+            while (rank < rankTable().size() && xp >= rankTable()[rank])
                 ++rank;
 
             return rank + 1;
         }
 
-        std::uint32_t xpForRank(std::uint32_t rank) { return rank <= 1 ? 0 : kRankTable[rank - 2]; }
+        std::uint32_t xpForRank(std::uint32_t rank) { return rank <= 1 ? 0 : rankTable()[rank - 2]; }
 
         std::uint32_t clampXp(std::uint32_t xp) { return std::min(xp, xpForRank(static_cast<std::uint32_t>(rankCount()))); }
 

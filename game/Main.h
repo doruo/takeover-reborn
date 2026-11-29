@@ -1,5 +1,5 @@
 // Main.h - the game's root sprite: boot sequence, screen flow, music and
-// achievement popups (original: Main).
+// achievement popups.
 //
 //   loading screen -> Armor Games intro -> IriySoft intro -> GameIntro
 //   -> Title -> ChooseProfile -> ChooseCampaign -> GlobalMap
@@ -9,15 +9,17 @@
 
 #include "engine/display/DisplayObjectContainer.h"
 #include "game/GameStorage.h"
-#include "game/framework/input/KeyboardDevice.h"
-#include "game/framework/input/MouseDevice.h"
-#include "game/framework/states/StateManager.h"
-#include "game/framework/ui/Button.h"
-#include "game/framework/ui/HintWindow.h"
+#include "engine/input/KeyboardDevice.h"
+#include "engine/input/MouseDevice.h"
+#include "game/StateManager.h"
+#include "game/gui/Button.h"
+#include "game/gui/HintWindow.h"
 #include "game/gui/ScreenDefs.h"
 
 #include <deque>
 #include <memory>
+#include <optional>
+#include <utility>
 
 namespace takeover {
 
@@ -28,83 +30,88 @@ namespace takeover {
     class PreloaderScreen;
     class TOResManager;
 
-    class Main : public engine::Sprite {
+    class Main : public kiln::Sprite {
     public:
         Main();
         ~Main() override;
 
-        /// Builds the scene once Main is on the stage (original: init).
+        /// Builds the scene once Main is on the stage.
         void init();
 
+        /// Skips the intros and menus and starts this battle with a fresh
+        /// profile once loaded (--level).
+        void quickStart(int campaign, int level) { quickStart_ = {campaign, level}; }
+
     private:
-        [[nodiscard]] Profile& profile(); ///< _SafeStr_660
-        void showVersion(bool enable);    ///< _SafeStr_668
+        [[nodiscard]] Profile& profile();
+        void showVersion(bool enable);
         void createLogoPanel();
-        void showPreloader();             ///< _SafeStr_729
-        void onPreloaderStart();          ///< _SafeStr_718
-        void onLoadingFrame(engine::Event& event); ///< _SafeStr_687
-        void onFinishCaching();           ///< onFinishCahing
-        std::shared_ptr<IntroScreen> playIntro(const std::string& introClass, void (Main::*then)(), const std::string& url); ///< _SafeStr_670
-        void onSponsorIntroDone();        ///< _SafeStr_728
-        double playTransition(bool out);  ///< _SafeStr_707
+        void showPreloader();
+        void onPreloaderStart();
+        void onLoadingFrame(kiln::Event& event);
+        void onFinishCaching();           ///< onFinishCaching
+        std::shared_ptr<IntroScreen> playIntro(const std::string& introClass, void (Main::*then)(), const std::string& url);
+        void onSponsorIntroDone();
+        double playTransition(bool out);
         void start();
-        void onEnterFrame(engine::Event& event);
-        void onBadgeUnlocked(Badge* badge, const std::string& key); ///< _SafeStr_696
+        void onEnterFrame(kiln::Event& event);
+        void onBadgeUnlocked(Badge* badge, const std::string& key);
 
-        std::shared_ptr<ScreenDef> screenDef();         ///< _SafeStr_693
-        std::shared_ptr<GameScreenDef> gameScreenDef(std::shared_ptr<GameScreenDef> def = nullptr); ///< _SafeStr_669
-        void showScreen(std::shared_ptr<GameScreen> screen, bool lockSound = false); ///< _SafeStr_663
+        std::shared_ptr<ScreenDef> screenDef();
+        std::shared_ptr<GameScreenDef> gameScreenDef(std::shared_ptr<GameScreenDef> def = nullptr);
+        void showScreen(std::shared_ptr<GameScreen> screen, bool lockSound = false);
 
-        void showGameIntro();               ///< _SafeStr_734
-        void onGameIntroButton(int id);     ///< _SafeStr_719
-        void onIntroSkipped();              ///< _SafeStr_710
-        void onLogoClick(Button*);          ///< _SafeStr_700
-        void onLogoRollOut(Button*);        ///< _SafeStr_699
-        void onLogoRollOver(Button*);       ///< _SafeStr_698
-        void showTitle();                   ///< _SafeStr_692
-        void onStorageReady();              ///< _SafeStr_715
-        void onTitleButton(int id);         ///< _SafeStr_737
-        void showChooseProfile();           ///< _SafeStr_724
-        void onChooseProfileButton(int id); ///< _SafeStr_712
-        void showChooseCampaign();          ///< _SafeStr_688
-        void onChooseCampaignButton(int id);///< _SafeStr_739
-        void showGlobalMap();               ///< _SafeStr_672
-        void onGlobalMapButton(int id);     ///< _SafeStr_721
-        void onLevelChosen(int levelNum);   ///< _SafeStr_716
-        void onMissionOver(std::shared_ptr<MissionResult> result); ///< _SafeStr_717
-        void onMissionOverButton(int id);   ///< _SafeStr_711
-        std::shared_ptr<MissionOverDef> missionOverDef(const MissionResult& result); ///< _SafeStr_727
-        void showVictory();                 ///< _SafeStr_731
-        void onVictoryButton(int id);       ///< _SafeStr_744
-        void showThroneRoom();              ///< _SafeStr_705
-        void onThroneRoomButton(int id);    ///< _SafeStr_732
-        void enableLogo(bool enable);       ///< _SafeStr_662
-        void startLevel(int levelNum);      ///< _SafeStr_706
-        void createBattle();                ///< _SafeStr_726
-        void onBattleReady(BattleScreen* battle); ///< _SafeStr_735
-        void onBattleEnableLogo(bool enable);     ///< _SafeStr_736
-        void onBattleRestart();             ///< _SafeStr_738
-        void onBattleQuit();                ///< _SafeStr_740
-        void showBadgesRoom();              ///< _SafeStr_741
-        void onBadgesRoomButton(int id);    ///< _SafeStr_709
+        void showGameIntro();
+        void onGameIntroButton(int id);
+        void onIntroSkipped();
+        void onLogoClick(Button*);
+        void onLogoRollOut(Button*);
+        void onLogoRollOver(Button*);
+        void showTitle();
+        void onStorageReady();
+        void onTitleButton(int id);
+        void showChooseProfile();
+        void onChooseProfileButton(int id);
+        void showChooseCampaign();
+        void onChooseCampaignButton(int id);
+        void showGlobalMap();
+        void onGlobalMapButton(int id);
+        void onLevelChosen(int levelNum);
+        void onMissionOver(std::shared_ptr<MissionResult> result);
+        void onMissionOverButton(int id);
+        std::shared_ptr<MissionOverDef> missionOverDef(const MissionResult& result);
+        void showVictory();
+        void onVictoryButton(int id);
+        void showThroneRoom();
+        void onThroneRoomButton(int id);
+        void enableLogo(bool enable);
+        void startLevel(int levelNum);
+        void createBattle();
+        void onBattleReady(BattleScreen* battle);
+        void onBattleEnableLogo(bool enable);
+        void onBattleRestart();
+        void onBattleQuit();
+        void showBadgesRoom();
+        void onBadgesRoomButton(int id);
 
-        static constexpr int FRAME_RATE = 30;   ///< _SafeStr_684
-        static constexpr double FRAME_TIME = 1.0 / FRAME_RATE; ///< _SafeStr_681: dt of every update
+        static constexpr int FRAME_RATE = 30;
+        static constexpr double FRAME_TIME = 1.0 / FRAME_RATE; ///< Dt of every update
 
-        std::shared_ptr<engine::Sprite> screens_;    ///< Original: _SafeStr_674.
-        std::shared_ptr<HintLayer> hintLayer_;       ///< Original: _SafeStr_677.
-        std::shared_ptr<GameStorage> storage_;       ///< Original: _SafeStr_665.
-        std::shared_ptr<MouseDevice> mouse_;         ///< Original: _SafeStr_673.
-        std::shared_ptr<KeyboardDevice> keyboard_;   ///< Original: _SafeStr_685.
-        std::shared_ptr<StateManager> states_;       ///< Original: _SafeStr_682.
-        std::shared_ptr<TOResManager> resources_; ///< Original: _SafeStr_680.
-        std::shared_ptr<engine::DisplayObject> version_; ///< Original: _SafeStr_676.
-        std::shared_ptr<Button> logoButton_;         ///< Original: _SafeStr_664.
-        std::shared_ptr<PreloaderScreen> preloader_; ///< Original: _SafeStr_666.
-        std::deque<Badge*> badgeQueue_;              ///< Original: _SafeStr_671.
-        std::shared_ptr<engine::MovieClip> achievementPopup_; ///< Original: _SafeStr_661.
-        bool storageReady_ = false;                  ///< Original: _SafeStr_703.
-        int pendingLevel_ = 0;                       ///< Original: _SafeStr_697.
+        std::shared_ptr<kiln::Sprite> screens_;
+        std::shared_ptr<HintLayer> hintLayer_;
+        std::shared_ptr<GameStorage> storage_;
+        std::shared_ptr<kiln::MouseDevice> mouse_;
+        std::shared_ptr<kiln::KeyboardDevice> keyboard_;
+        std::shared_ptr<StateManager> states_;
+        std::shared_ptr<TOResManager> resources_;
+        std::shared_ptr<kiln::DisplayObject> version_;
+        std::shared_ptr<Button> logoButton_;
+        std::shared_ptr<PreloaderScreen> preloader_;
+        std::deque<Badge*> badgeQueue_;
+        std::shared_ptr<kiln::MovieClip> achievementPopup_;
+        bool storageReady_ = false;
+        int pendingLevel_ = 0;
+        std::optional<std::pair<int, int>> quickStart_; ///< Campaign and level.
     };
 
 } // namespace takeover

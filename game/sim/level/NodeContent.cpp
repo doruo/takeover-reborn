@@ -8,6 +8,8 @@ namespace takeover {
         : description(std::move(contentKey)), nodeDescription(std::move(nodeKey)) {}
 
     void NodeContent::initBySupplyBuilding(SupplyBuildingType type, const Combatant* combatant) {
+        building = type;
+
         switch (type) {
         case SupplyBuildingType::Empty:
             goldIncome = 0;
@@ -35,12 +37,25 @@ namespace takeover {
 
         if (combatant != nullptr)
             cost = combatant->getSupplyCost(type);
+
+        notify(&Observer::onBuilt, type);
+    }
+
+    void NodeContent::customUpdate(double dt) {
+        notify(&Observer::onUpdate, dt);
+        BaseObject::customUpdate(dt);
+    }
+
+    void NodeContent::customDispose() {
+        notify(&Observer::onDispose);
+        BaseObject::customDispose();
     }
 
     bool Chest::collect(Squad& /*squad*/, Combatant& combatant) {
         if (!collected_) {
             combatant.addChestGold(GOLD);
             collected_ = true;
+            notify(&Observer::onCollected);
 
             return true;
         }

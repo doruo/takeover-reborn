@@ -1,28 +1,384 @@
 #include "game/level/Level.h"
 
-#include "game/framework/Symbols.h"
-#include "game/framework/core/As3.h"
-#include "game/framework/input/MouseDevice.h"
-#include "game/framework/raster/ResourceManager.h"
-#include "game/framework/ui/HintWindow.h"
+#include "engine/assets/Symbols.h"
+#include "engine/core/As3.h"
+#include "engine/core/Trash.h"
+#include "engine/display/MovieClip.h"
+#include "engine/display/Shape.h"
+#include "engine/display/Stage.h"
+#include "engine/input/MouseDevice.h"
+#include "engine/platform/Mouse.h"
+#include "engine/raster/ResourceManager.h"
+#include "game/gui/HintWindow.h"
 #include "game/hud/GamePanel.h"
 #include "game/media/SoundConst.h"
 #include "game/resources/TOResManager.h"
 #include "game/sim/abilities/Abilities.h"
 #include "game/sim/abilities/AbilityEffects.h"
+#include "game/sim/base/ClipTimes.h"
 #include "game/sim/battle/ArmyStat.h"
 #include "game/sim/spells/SpellInfo.h"
 #include "game/sim/units/Unit.h"
 
-#include "engine/display/MovieClip.h"
-#include "engine/display/Stage.h"
-#include "engine/platform/Mouse.h"
-
 #include <cmath>
+#include <map>
 
 namespace takeover {
 
+
+    // /----- STATIC HELPERS -----/
+
+    Point2D Level::getPosition(const kiln::DisplayObject& marker) {
+        const kiln::Point p = marker.localToGlobal({0, 0});
+        return {p.x, p.y * Y_KOEFF};
+    }
+
+    std::vector<Point2D> Level::resamplePath(const std::vector<Point2D>& points, double distance) {
+        std::vector<Point2D> result;
+        Point2D p = points[0];
+        Point2D current = p;
+        double d = 0, carried = 0;
+        result.push_back(p);
+
+        for (std::size_t i = 1; i < points.size(); ++i) {
+            const Point2D next = points[i];
+            d = current.getDistanceTo(next);
+            while (d >= distance - carried) {
+                // flash.geom.Point.interpolate(current, next, f) = next + (current - next) * f
+                const double f = (d - distance + carried) / d;
+                current = Point2D(next.x + (current.x - next.x) * f, next.y + (current.y - next.y) * f);
+                d = current.getDistanceTo(next);
+                result.push_back(current);
+                carried = 0;
+            }
+
+            current = next;
+            carried = d + carried;
+        }
+
+        if (d > distance / 2)
+            result.push_back(current);
+
+        return result;
+    }
+
+    Point2D Level::convertToLandPoint(const Point2D& position) { return {position.x, position.y * Y_KOEFF}; }
+    Point2D Level::convertToScreenPoint(const Point2D& position) { return {position.x, position.y / Y_KOEFF}; }
+
+    int Level::raceIconIndex(Race race) {
+        switch (race) {
+        case Race::Westaria: return 1;
+        case Race::TheKhaganate: return 2;
+        case Race::TheCult: return 3;
+        default: return 0;
+        }
+    }
+
+    int Level::getRaceID(Race race) {
+        switch (race) {
+        case Race::Westaria: return 0;
+        case Race::TheKhaganate: return 1;
+        case Race::TheCult: return 2;
+        case Race::TheEmpire: return 3;
+        default: return 4;
+        }
+    }
+
+    // /----- SETUP -----/
+
+    Level& Level::initVisual(const BattleDef& def) {
+        def_ = def;
+        addPlayers();
+        initVisualBlock(def_.hintLayer);
+
+        return *this;
+    }
+
+    void Level::initVisualBlock(HintLayer* hintLayer) {
+        land_ = std::make_shared<LevelLand>();
+        rasterLayer_ = std::make_shared<kiln::RasterGraphicLayer>(800, 600);
+        view_ = std::make_shared<kiln::Sprite>();
+        debugSprite_ = std::make_shared<kiln::Sprite>();
+        iconLayer_ = std::make_shared<kiln::Sprite>();
+        cursorLayer_ = std::make_shared<kiln::Sprite>();
+        frontLayer_ = std::make_shared<kiln::Sprite>();
+        topLayer_ = std::make_shared<kiln::Sprite>();
+        hitMask_ = std::make_shared<kiln::BitmapData>(800, 600);
+        hitMask_->draw(*kiln::symbols::create("Level" + std::to_string(def_.levelUID) + "HitMaskClass"));
+
+        std::vector<std::uint32_t> colors;
+        colors.reserve(static_cast<std::size_t>(hitMask_->width() * hitMask_->height()));
+
+        for (int y = 0; y < hitMask_->height(); ++y)
+            for (int x = 0; x < hitMask_->width(); ++x)
+                colors.push_back(hitMask_->getPixel(x, y));
+
+        battle_->setHitMask(hitMask_->width(), hitMask_->height(), std::move(colors));
+        hintLayer_ = hintLayer;
+
+        auto addHint = [&](const char* className, DockSide side, DockAlign align, bool autoWidth) {
+            auto hint = std::make_shared<HintWindow2>(kiln::symbols::create(className));
+            hint->dockSide = side;
+            hint->dockAlign = align;
+
+            if (!autoWidth)
+                hint->setAutoWidth(false);
+
+            return hintLayer_->addHintWindow(hint);
+        };
+
+        hintBottom_ = addHint("Hint2", DockSide::Bottom, DockAlign::LeftTop, true);
+        hintOverPanel_ = addHint("HintOverPanel", DockSide::Top, DockAlign::RightBottom, false);
+        hintUnit_ = addHint("HintUnit", DockSide::Bottom, DockAlign::LeftTop, false);
+        hintUnit2_ = addHint("HintUnit2Class", DockSide::Top, DockAlign::RightBottom, false);
+        hintSpell_ = addHint("HintSpell", DockSide::Bottom, DockAlign::Center, false);
+    }
+
+    void Level::disposeVisualBlock() {
+        for (auto* sprite : {&topLayer_, &frontLayer_, &debugSprite_, &iconLayer_})
+            if (*sprite && (*sprite)->parent() != nullptr)
+                (*sprite)->parent()->removeChild(sprite->get());
+        if (land_)
+            land_->dispose();
+
+        if (rasterLayer_)
+            rasterLayer_->dispose();
+
+        hintLayer_ = nullptr;
+    }
+
+    void Level::drawWay(const std::vector<Point2D>& wayPoints) {
+        kiln::Graphics& g = graphics();
+        g.moveTo(wayPoints[0].x, wayPoints[0].y / Y_KOEFF);
+
+        for (std::size_t i = 1; i < wayPoints.size(); ++i)
+            g.lineTo(wayPoints[i].x, wayPoints[i].y / Y_KOEFF);
+
+        for (const Point2D& p : wayPoints)
+            g.drawCircle(p.x, p.y / Y_KOEFF, 3);
+    }
+
+    void Level::drawGraph() {
+        kiln::Graphics& g = graphics();
+        g.lineStyle(2, 0, 1);
+
+        for (const auto& [index, road] : battle_->getRoads().objects())
+            drawWay(road->wayPoints);
+
+        g.lineStyle(1, 0xFF0000, 1);
+
+        for (const auto& [index, road] : battle_->getRoads().objects())
+            for (std::size_t i = 1; i + 1 < road->wayPoints.size(); ++i)
+                g.drawCircle(road->wayPoints[i].x, road->wayPoints[i].y / Y_KOEFF, 3);
+        g.lineStyle(1, 0, 1);
+        g.beginFill(0x00FF00);
+
+        for (const auto& [index, node] : battle_->getGraphNodes().objects())
+            g.drawRect(node->pos.x - 5, node->pos.y / Y_KOEFF - 5, 10, 10);
+
+        g.endFill();
+    }
+
+    void Level::assembleView() {
+        view_->addChild(land_->groundBitmap());
+        view_->addChild(debugSprite_);
+        view_->addChild(std::make_shared<kiln::Bitmap>(rasterLayer_->bitmap()));
+        view_->addChild(iconLayer_);
+
+        if (isModeOn(ST_SHOW_HIT_LAYER)) {
+            auto mask = std::make_shared<kiln::Bitmap>(hitMask_);
+            mask->setAlpha(0.2);
+            view_->addChild(mask);
+        }
+
+        view_->addChild(frontLayer_);
+    }
+
+    void Level::setLocationView(int location, int locationType) {
+        land_->setLocationView(location, locationType);
+        land_->redraw();
+
+        for (const auto& [index, node] : battle_->getKeyNodes().objects())
+            if (battle_->getGraphNodes().getObject(node->nodeDescription.get())->locationNum == location)
+                viewOf<StrongholdView>(node.get())->setLocationType(locationType);
+        for (const auto& [index, place] : battle_->getBuildPlaces().objects())
+            if (battle_->getGraphNodes().getObject(place->nodeDescription.get())->locationNum == location)
+                viewOf<BuildPlaceView>(place.get())->setLocationType(locationType);
+    }
+
+    // /----- PLAYERS -----/
+
+    void Level::addPlayers() {
+        battle_->setPlayerKey(def_.player->description);
+        battle_->addCombatant(def_.player);
+
+        for (const auto& enemy : def_.enemyPlayers)
+            battle_->addCombatant(enemy);
+
+        setPlayer(def_.player->description);
+        playerRaceIndex_ = raceIconIndex(player().getRace());
+        statsDirty_ = true;
+    }
+
+    void Level::setPlayer(const std::shared_ptr<CombatantKey>& key) { battle_->setPlayerKey(key); }
+
+    bool Level::isPlayerRace(Race race) const {
+        return race == def_.player->getRace();
+    }
+
+    bool Level::isPlayer(const CombatantKey* key) const {
+        return key != nullptr && def_.player->description->compare(*key);
+    }
+
+    Point2D Level::mouseLandPosition() const { return {def_.mouse->x(), def_.mouse->y() * Y_KOEFF}; }
+
+    // /----- SQUADS -----/
+
+    void Level::onSquadMade(const std::shared_ptr<Squad>& squad) {
+        auto view = std::make_shared<SquadView>(squad, *def_.resources, *this);
+        view->signalIcon.addListener(this, &Level::onSquadIconEvent);
+        squadViews_[squad->getId()] = view;
+    }
+
+    void Level::onSquadReady(Squad& squad) { viewOf(squad)->ready(); }
+
+    void Level::onSquadBought(Squad& squad) {
+        SquadView& view = *viewOf(squad);
+        signalSquadBought.dispatch(&view);
+        listenSquad(view);
+        statsDirty_ = true;
+    }
+
+    SquadView* Level::viewOf(const Squad& squad) const {
+        const auto found = squadViews_.find(squad.getId());
+        return found == squadViews_.end() ? nullptr : found->second.get();
+    }
+
+    void Level::forgetSquad(const Squad& squad) {
+        const auto found = squadViews_.find(squad.getId());
+
+        if (found == squadViews_.end())
+            return;
+
+        kiln::releaseLater(found->second);
+        squadViews_.erase(found);
+    }
+
+    void Level::listenSquad(SquadView& squad) {
+        squad.signalLeftNode.addListener(this, &Level::onSquadLeftNode);
+    }
+
+    void Level::onSquadLeftNode(SquadView* squad) {
+        if (squad->icon() != nullptr)
+            iconLayer_->addChild(squad->iconPtr());
+    }
+
+    void Level::disposeSignals() {
+        signalSquadBought.dispose();
+        signalSquadKilled.dispose();
+        signalUnitAttack.dispose();
+        signalNodeCaptured.dispose();
+        signalSupplyBuilt.dispose();
+        signalUltimateCast.dispose();
+        signalHealBanner.dispose();
+        signalNodeChecked.dispose();
+    }
+
+    // /----- EFFECTS -----/
+
+    void Level::addEffect(const std::shared_ptr<TimedEffect>& effect, int layer) {
+        rasterLayer_->addRGLObject(effect->layerObject(), layer);
+        battle_->getLevelObjects().addObject(effect, effect->getKey());
+    }
+
+    void Level::playEffect(const std::string& key, double x, double y, int layer, int repeatCounter, double delay) {
+        (void)delay;
+        AnimEffectDef def;
+        def.anim = std::make_shared<kiln::RasterAnimation>(def_.resources->getCachedData(key), def_.resources->animTransitions(key)[0],
+                                                     x, y, 0, repeatCounter);
+        def.time = def.anim->transition().mscDuration / 1000 * (repeatCounter > 0 ? repeatCounter : 1);
+        addEffect(std::make_shared<AnimEffect>(def), layer);
+    }
+
+    void Level::showRazeEffect(const Point2D& position) {
+        playEffect("BuildingRizeEffectClass", position.x, position.y, kiln::RasterGraphicLayer::LAYER_UNIT);
+    }
+
+    // /----- OVERRIDES OF THE RULES -----/
+
+    void Level::onNodeCaptured(KeyNode& node) {
+        Combatant* owner = battle_->getCombatants().getObject(node.owner.get());
+        GraphNode* crossing = battle_->getGraphNodes().getObject(node.nodeDescription.get());
+        setLocationView(crossing->locationNum, Combatant::raceTableIndex(owner->getRace()));
+        signalNodeCaptured.dispatch(&node);
+    }
+
+    void Level::onSupplyBuilt(Combatant& owner, SupplyBuildingType type) {
+        SoundConst::playBuild(type, owner.getRace());
+        signalSupplyBuilt.dispatch(&owner, type);
+    }
+
+    void Level::onBuildingRazed(NodeContent& place) {
+        if (auto* buildPlace = viewOf<BuildPlaceView>(&place).get())
+            showRazeEffect(convertToLandPoint(buildPlace->anchor()));
+    }
+
+    void Level::onNodeChecked(KeyNode& node, bool changed) {
+        if (changed && node.isRuined()) {
+            Point2D position = node.getPosition();
+            position.y += 3;
+            showRazeEffect(position);
+        }
+
+        signalNodeChecked.dispatch(&node);
+    }
+
+    // /----- CACHING -----/
+
+    void Level::precache(int levelNum) {
+        forEachObject(battle_->getCombatants(), [&](const std::shared_ptr<Combatant>& combatant) {
+            // Creating a squad renders its animations. The squad is dropped.
+            for (int i = 0; i < 5; ++i) {
+                const ArmyStat* stat = combatant->getArmyStat(unit_types::fromInt(i));
+                battle_->makeSquad(combatant->description, *stat, combatant->getArmyStatBonus(*stat))->dispose();
+            }
+
+            if (levelNum != 0 && combatant->getRace() == Race::Westaria) {
+                const ArmyStat& avatar = ArmyStat::get("avatar");
+                battle_->makeSquad(combatant->description, avatar, combatant->getArmyStatBonus(avatar))->dispose();
+            }
+
+            for (const auto& spell : combatant->getSpells()) {
+                if (spell == nullptr)
+                    continue;
+
+                for (const std::string& key : spellEffectKeys(spell->id))
+                    def_.resources->getCachedData(key);
+            }
+        });
+    }
+
+    std::vector<std::string> Level::spellEffectKeys(int spellId) {
+        const SpellInfo* spell = Spell::byId(spellId);
+        return spell ? spell->clips : std::vector<std::string>{};
+    }
+
+
     namespace {
+
+        /// The node a view of the map shows, nullptr for anything else.
+        NodeContent* nodeOf(kiln::ILayerObject* view) {
+            if (auto* stronghold = dynamic_cast<StrongholdView*>(view))
+                return &stronghold->node();
+
+            if (auto* place = dynamic_cast<BuildPlaceView*>(view))
+                return &place->node();
+
+            if (auto* chest = dynamic_cast<ChestView*>(view))
+                return &chest->chest();
+
+            return nullptr;
+        }
 
         // Cursor icons, by spell id * 2 (+1 when the spell can't be cast there).
         const char* const ICON_LIST[3][8] = {
@@ -34,7 +390,6 @@ namespace takeover {
             "CursorOn_LiberationClass", "CursorOff_LiberationClass", "", ""},
         };
 
-        enum BannerKind { HEAL, BLOODLUST, LIBERATION, HEROISM };
 
     } // namespace
 
@@ -47,11 +402,11 @@ namespace takeover {
         auto result = std::make_shared<MissionResult>();
         result->levelNum = def.levelNum;
 
-        LevelLogic::init(result);
+        battle_->init(result);
         initVisual(def);
         initProcesses();
 
-        updater_ = std::make_shared<ObjectUpdater>();
+        updater_ = std::make_shared<kiln::ObjectUpdater>();
         return *this;
     }
 
@@ -64,354 +419,139 @@ namespace takeover {
 
         disposeProcesses();
         disposeSignals();
-        LevelVisual::customDispose();
+        battle_->dispose();
+        disposeVisualBlock();
+    
     }
 
     void Level::update(double dt) {
-        LevelVisual::update(dt);
+        battle_->update(dt);
+        rasterLayer_->render();
+
+        // The screen shakes (Cataclysm) calm down. as3::round rounds halves
+        // up like Math.round, where std::round(-0.5) gives -1 and the view
+        // would swing between -1 and 1 forever.
+        if (view_->x() != 0)
+            view_->setX(-kiln::as3::round(view_->x() / 2));
+
+        if (view_->y() != 0)
+            view_->setY(-kiln::as3::round(view_->y() / 2));
+    
+
         updater_->update(dt);
+        battle_->lateUpdate(dt);
     }
 
     void Level::playSpellSound(const SpellInfo& spell) { SoundConst::playSpell(&spell); }
 
-    void Level::createSplashDamadgeEffectFrom(const SplashArea& area, const ArmyStat* stat) {
-        LevelVisual::createSplashDamadgeEffectFrom(area, stat);
-
-        if (stat->unitType == UnitType::Siege)
+    void Level::onSplash(const SplashArea& area, const ArmyStat* attacker) {
+        if (attacker->unitType == UnitType::Siege)
             explosion("ExplosionClass", static_cast<int>(area.position.x), static_cast<int>(area.position.y));
     }
 
     void Level::explosion(const std::string& key, int x, int y, int repeatCount) {
-        auto crater = std::make_shared<RasterSprite>(def_.resources->createRasterObject("CraterFromExplosionClass", x, y));
-        addEffect(std::make_shared<TimedEffect>(crater, 7), RasterGraphicLayer::LAYER_GROUND);
+        auto crater = std::make_shared<kiln::RasterSprite>(def_.resources->createRasterObject("CraterFromExplosionClass", x, y));
+        addEffect(std::make_shared<TimedEffect>(crater, 7), kiln::RasterGraphicLayer::LAYER_GROUND);
         AnimEffectDef anim;
-        anim.anim = std::make_shared<RasterAnimation>(def_.resources->getCachedData(key), def_.resources->animTransitions(key)[0],
+        anim.anim = std::make_shared<kiln::RasterAnimation>(def_.resources->getCachedData(key), def_.resources->animTransitions(key)[0],
                                                     x, y, 0, repeatCount);
         anim.time = anim.anim->transition().mscDuration / 1000 * repeatCount;
-        addEffect(std::make_shared<AnimEffect>(anim), RasterGraphicLayer::LAYER_UNIT);
+        addEffect(std::make_shared<AnimEffect>(anim), kiln::RasterGraphicLayer::LAYER_UNIT);
     }
 
     // /----- CASTING -----/
 
-    void Level::castSpell(const Spell* spell, Combatant* combatant) {
-        LevelVisual::castSpell(spell, combatant);
-        statsDirty_ = true;
-        const int id = spell->id;
-        if (id == SpellInfo::LORDS_JUDGEMENT.id)
-            lordsJudgement(*spell);
-        else if (id == SpellInfo::BANNER_OF_CONSECRATION.id)
-            bannerSpell(*spell, *combatant, "BannerAuraHealClass", "BannerHealClass", HEAL);
-        else if (id == SpellInfo::BANNER_OF_HEROISM.id)
-            bannerSpell(*spell, *combatant, "BannerAuraHeroismClass", "BannerHeroismClass", HEROISM);
-        else if (id == SpellInfo::SIGN_OF_THE_ADVENT.id)
-            spawnSquad(spell->position, *combatant, ArmyStat::AVATAR);
-        else if (id == SpellInfo::BANNER_OF_DESECRATION.id)
-            bannerSpell(*spell, *combatant, "BannerAuraDesecrationClass", "BannerDesecrationClass", HEAL);
-        else if (id == SpellInfo::RAISE_THE_DEAD.id)
-            raiseDead(*spell, *combatant);
-        else if (id == SpellInfo::TERROR.id)
-            terror(*spell, *combatant);
-        else if (id == SpellInfo::SUMMON_STONEWORMS.id)
-            stoneWorms(*spell, *combatant);
-        else if (id == SpellInfo::DISENTOMB.id)
-            disentomb(*spell, *combatant);
-        else if (id == SpellInfo::BANNER_OF_BLOODLUST.id)
-            bannerSpell(*spell, *combatant, "BannerEffectBloodlustClass", "BannerBloodlustClass", BLOODLUST);
-        else if (id == SpellInfo::ICE_BLAST.id)
-            iceBlast(*spell);
-        else if (id == SpellInfo::FROST_ENCHANTMENT.id)
-            frostEnchantment(*spell, *combatant);
-        else if (id == SpellInfo::BANNER_OF_LIBERATION.id)
-            bannerSpell(*spell, *combatant, "BannerLiberationEffectClass", "BannerLiberationClass", LIBERATION);
+
+    // /----- SPELL DISPLAY -----/
+
+    void Level::showEffect(const std::string& clip, const Point2D& at, bool onGround) {
+        playEffect(clip, at.x, at.y, onGround ? kiln::RasterGraphicLayer::LAYER_GROUND : kiln::RasterGraphicLayer::LAYER_UNIT);
     }
 
-    void Level::castUltimateSpell(Combatant& combatant) {
-        const char* messageClass = nullptr;
-
-        switch (combatant.getRace()) {
-        case Race::TheKhaganate: messageClass = "UltimateMessage2Class"; break;
-        case Race::TheCult: messageClass = "UltimateMessage4Class"; break;
-        case Race::TheEmpire: messageClass = "UltimateMessage3Class"; break;
-        case Race::Westaria: messageClass = "UltimateMessage1Class"; break;
-        default: return;
-        }
-
-        // The announcement plays first. The power is released when it ends.
-        std::shared_ptr<engine::MovieClip> message = symbols::create(messageClass);
-        engine::Stage* stage = view_->stage();
-        auto target = std::make_shared<MovieClipTarget>(message);
-        auto animation = std::make_shared<SpriteAnimation>(target, message->totalFrames() / stage->frameRate(), 1, 0, true);
-        stage->addChild(message);
-        updater_->addObject(animation);
-        Combatant* caster = &combatant;
-        auto released = std::make_shared<bool>(false);
-        auto done = [this, caster, released, message](auto*) {
-            if (!*released) {
-                *released = true;
-                releaseUltimate(*caster);
-            }
-
-            if (message->parent() != nullptr)
-                message->parent()->removeChild(message.get());
-        };
-
-        animation->signalFinish.addListener(done);
-        animation->signalDisposed().addListener(done);
-        SoundConst::playUltimate(combatant.getRace());
-        LevelVisual::castUltimateSpell(combatant);
+    void Level::showExplosion(const std::string& clip, const Point2D& at) {
+        explosion(clip, static_cast<int>(at.x), static_cast<int>(at.y));
     }
 
-    void Level::releaseUltimate(Combatant& combatant) {
-        const SpellInfo* info = nullptr;
-
-        switch (combatant.getRace()) {
-        case Race::TheKhaganate: info = ultimateKhaganate(combatant); break;
-        case Race::TheCult: info = ultimateCult(combatant); break;
-        case Race::TheEmpire: info = ultimateEmpire(combatant); break;
-        default: info = ultimateWestaria(combatant); break;
-        }
-
-        signalUltimateCast.dispatch(info);
+    void Level::showAnimation(const std::string& clip, const Point2D& at, double seconds) {
+        addEffect(std::make_shared<AnimEffect>(animDef(clip, seconds, static_cast<int>(at.x), static_cast<int>(at.y))),
+                  kiln::RasterGraphicLayer::LAYER_UNIT);
     }
 
-    const SpellInfo* Level::ultimateEmpire(Combatant& combatant) {
-        // Random enemy soldiers rise again in the Empire's ranks.
-        const Race race = combatant.getRace();
-        const int count = static_cast<int>(SpellInfo::CALL_OF_THE_GRAVE.power);
-        KeyNode* home = mostThreatenedNode(combatant);
-
-        for (int i = 0; i < count; ++i) {
-            int countdown = static_cast<int>(as3::round(as3::random() * 20)) + 1;
-            const int start = countdown;
-
-            while (countdown > 0) {
-                bool converted = false;
-
-                forEachObject(squads_, [&](const std::shared_ptr<Squad>& squad) {
-                    if (converted || !squad->isAttackableBy(race) || squad->isMechanism())
-                        return;
-
-                    if (--countdown <= 0) {
-                        const UnitType type = squad->getUnitType();
-                        const Point2D pos = squad->getMainUnit()->getPosition();
-                        squad->killAll();
-                        std::shared_ptr<FSquad> recruit = spawnSquad(pos, combatant, *combatant.getArmyStat(type));
-                        recruit->enterNode(*home);
-                        recruit->moveTo(pos.x, pos.y);
-                        sendFrom(*home, *recruit);
-                        playEffect("TerrorSpellEffectClass", pos.x, pos.y, RasterGraphicLayer::LAYER_UNIT);
-                        converted = true;
-                    }
-                });
-
-                if (start == countdown)
-                    break;
-            }
-        }
-
-        return &SpellInfo::CALL_OF_THE_GRAVE;
+    void Level::showBanner(const Spell& spell) {
+        const int x = static_cast<int>(spell.position.x), y = static_cast<int>(spell.position.y);
+        groundAura(spell.bannerAura, spell.time, x, y);
+        addEffect(std::make_shared<AnimEffect>(animDef(spell.bannerFlag, spell.time, x, y)), kiln::RasterGraphicLayer::LAYER_UNIT);
     }
 
-    const SpellInfo* Level::ultimateCult(Combatant& combatant) {
-        // Every other enemy soldier dies. Some become gold or mana.
-        const Race race = combatant.getRace();
-        bool killUnit = true;
-
-        forEachObject(squads_, [&](const std::shared_ptr<Squad>& squad) {
-            if (squad->getRace() == race || squad->getRace() == Race::Bandits)
-                return;
-
-            for (const auto& [index, unit] : squad->getUnits()) {
-                if (killUnit) {
-                    unit->kill();
-
-                    if (as3::random() > 0.5)
-                        combatant.addMana(static_cast<int>(SpellInfo::GRAND_TRANSFORMATION.power));
-                    else
-                        combatant.addGold(static_cast<int>(SpellInfo::GRAND_TRANSFORMATION.power));
-                }
-
-                killUnit = !killUnit;
-            }
-
-            const Point2D pos = squad->getMainUnit()->getPosition();
-            playEffect("GrandTransformationEffectClass", pos.x, pos.y, RasterGraphicLayer::LAYER_UNIT);
-        });
-
-        return &SpellInfo::GRAND_TRANSFORMATION;
+    void Level::onBannerRaised(const Spell& spell) {
+        if (spell.key == "banner_of_consecration")
+            signalHealBanner.dispatch();
     }
 
-    const SpellInfo* Level::ultimateWestaria(Combatant& combatant) {
-        // The avatar comes out of the most threatened stronghold.
-        Spell spell(SpellInfo::SIGN_OF_THE_ADVENT, &combatant.bonuses);
-        KeyNode* node = mostThreatenedNode(combatant);
-        spell.position = exitPoint(*node);
-        std::shared_ptr<FSquad> avatar = spawnSquad(spell.position, combatant, ArmyStat::AVATAR);
-
-        if (combatant.description != player().description)
-            sendFrom(*node, *avatar);
-
-        playEffect("SignOfAdventEffectClass", spell.position.x, spell.position.y, RasterGraphicLayer::LAYER_UNIT);
-        auto* unit = static_cast<FUnit*>(avatar->getMainUnit());
-        attachLight(*unit, "AvatarFrontLightEffectClass", true);
-        attachLight(*unit, "AvatarBackLightEffectClass", false);
-
-        return &SpellInfo::SIGN_OF_THE_ADVENT;
+    void Level::showFireball(const Point2D& at, double delay, double seconds) {
+        AnimEffectDef anim;
+        anim.anim = std::make_shared<kiln::RasterAnimation>(def_.resources->getCachedData("FireballEffectClass"),
+                                                      def_.resources->animTransitions("FireballEffectClass")[0], at.x, at.y, delay);
+        anim.time = seconds;
+        addEffect(std::make_shared<AnimEffect>(anim), kiln::RasterGraphicLayer::LAYER_UNIT);
     }
 
-    void Level::attachLight(FUnit& unit, const std::string& key, bool above) {
-        unit.attach(def_.resources->createRasterObject(key, 0, 0), above);
-    }
-
-    std::shared_ptr<FSquad> Level::spawnSquad(const Point2D& position, Combatant& combatant, const ArmyStat& stat) {
-        std::shared_ptr<FSquad> squad = createSquadFor(combatant.description, stat, combatant.getArmyStatBonus(stat));
-        squad->moveTo(position.x, position.y);
-        iconLayer_->addChild(squad->iconPtr());
-        listenSquad(*squad);
-
-        return squad;
-    }
-
-    void Level::raiseDead(const Spell& spell, Combatant& combatant) {
-        const ArmyStat& stat = as3::random() > 0.5 ? ArmyStat::UNDYING_ARCHERS : ArmyStat::UNDYING_WARRIORS;
-        Point2D pos = spell.position;
-
-        if (combatant.description == player().description) {
-            std::shared_ptr<FSquad> squad = spawnSquad(spell.position, combatant, stat);
-            sendSquad(squad.get(), squad->getMainUnit()->getPosition());
-        } else {
-            KeyNode* node = mostThreatenedNode(combatant);
-            pos = exitPoint(*node);
-            std::shared_ptr<FSquad> squad = spawnSquad(pos, combatant, stat);
-            sendFrom(*node, *squad);
-        }
-
-        playEffect("RaiseDeadSpellEffectClass", pos.x, pos.y, RasterGraphicLayer::LAYER_UNIT);
-        playSpellSound(spell);
-    }
-
-    const SpellInfo* Level::ultimateKhaganate(Combatant&) {
-        // Cataclysm: 90 fireballs on free ground, in waves.
-        for (int i = 0; i < 30; ++i) {
-            for (int k = 0; k < 3; ++k) {
-                Point2D position;
-
-                do {
-                    position = Point2D(as3::random() * 800, as3::random() * 600 * Y_KOEFF);
-                } while (!isHitColor(static_cast<int>(position.x), static_cast<int>(position.y / Y_KOEFF)));
-                const double delay = i * 0.2 + k * 0.05;
-                AnimEffectDef anim;
-                anim.anim = std::make_shared<RasterAnimation>(def_.resources->getCachedData("FireballEffectClass"),
-                                                            def_.resources->animTransitions("FireballEffectClass")[0],
-                                                            position.x, position.y, delay);
-                anim.time = delay + anim.anim->transition().mscDuration / 1000;
-                auto effect = std::make_shared<AnimEffect>(anim);
-                effect->signalDisposed().addListener(this, &Level::onFireballLanded);
-                addEffect(effect, RasterGraphicLayer::LAYER_UNIT);
-            }
-        }
-
-        return &SpellInfo::CATACLYSM;
-    }
-
-    void Level::onFireballLanded(Disposable* disposed) {
-        auto* effect = static_cast<AnimEffect*>(disposed);
-        const SpellInfo& spell = SpellInfo::CATACLYSM;
-        const Point2D position(effect->rglAnim().getX(), effect->rglAnim().getY());
-        const int minDamage = static_cast<int>(spell.power / 2);
-        const int maxDamage = static_cast<int>(spell.power);
-        const int damage = static_cast<int>(std::ceil(minDamage + as3::random() * (maxDamage - minDamage)));
-        SplashArea area;
-        area.effects.push_back(std::make_shared<MaxHPPercentDamage>(-1, AbilityEffect::ATK_MAGIC, damage));
-        area.attackerId = -1;
-        area.radius = spell.radius;
-        area.position = position;
-        applySplash(area, spell.race, true, true);
-        damageNodesInRadius(position, spell.radius, damage / 2, nullptr);
-        damageNodesInRadius(position, spell.radius, damage / 2, getCombatantByRace(spell.race)->description.get());
-        auto crater = std::make_shared<RasterSprite>(
-            def_.resources->createRasterObject("CraterFromExplosionClass", position.x, position.y));
-        addEffect(std::make_shared<TimedEffect>(crater, 7), RasterGraphicLayer::LAYER_GROUND);
-        playEffect("FireBallExplosionClass", position.x, position.y, RasterGraphicLayer::LAYER_UNIT);
+    void Level::showFireballLanded(const Point2D& at) {
+        auto crater = std::make_shared<kiln::RasterSprite>(def_.resources->createRasterObject("CraterFromExplosionClass", at.x, at.y));
+        addEffect(std::make_shared<TimedEffect>(crater, 7), kiln::RasterGraphicLayer::LAYER_GROUND);
+        playEffect("FireBallExplosionClass", at.x, at.y, kiln::RasterGraphicLayer::LAYER_UNIT);
 
         // The screen shakes.
-        view_->setY(view_->y() + as3::random() * 20 + 5);
-        view_->setX(view_->x() + as3::random() * 20 - 10);
+        view_->setY(view_->y() + kiln::as3::cosmeticRandom() * 20 + 5);
+        view_->setX(view_->x() + kiln::as3::cosmeticRandom() * 20 - 10);
     }
 
-    void Level::stoneWorms(const Spell& spell, Combatant& combatant) {
-        const double spellTime = spell.time + combatant.bonuses.value(Bonus::STONEWORMS_COUNT);
-        BannerDef def;
-        def.animDef = animDef("StoneWormsEffectClass", spellTime, static_cast<int>(spell.position.x), static_cast<int>(spell.position.y));
-        def.spellData = std::make_shared<Spell>(spell);
-        def.level = this;
-        def.owner = &combatant;
-        addEffect(std::make_shared<RepeatingSpellEffect>(def), RasterGraphicLayer::LAYER_UNIT);
+    void Level::showIceBlast(const Spell& spell, double seconds) {
+        AnimEffectDef anim;
+        anim.anim = std::make_shared<kiln::RasterAnimation>(def_.resources->getCachedData("IceBlastEffectClass"),
+                                                      def_.resources->animTransitions("IceBlastEffectClass")[0],
+                                                      spell.position.x, spell.position.y, 0);
+        anim.time = seconds;
+        addEffect(std::make_shared<AnimEffect>(anim), kiln::RasterGraphicLayer::LAYER_UNIT);
+        SoundConst::play(SoundId::SPELL_ICE_BLAST_LAUNCH);
     }
 
-    void Level::spellStrike(const Spell& spell, Combatant& combatant) {
-        const Point2D pos = spell.position;
-        const int minDamage = static_cast<int>(spell.power / 2);
-        const int maxDamage = static_cast<int>(spell.power);
-        const int damage = static_cast<int>(std::ceil(minDamage + as3::random() * (maxDamage - minDamage)));
-        SplashArea area;
-        area.effects.push_back(std::make_shared<MaxHPPercentDamage>(-1, AbilityEffect::ATK_MAGIC, damage));
-        area.attackerId = -1;
-        area.radius = spell.radius;
-        area.position = spell.position;
-        applySplash(area, spell.race);
-        damageNodesInRadius(spell.position, spell.radius, damage, combatant.description.get());
-        playEffect("StonewormsExplosionEffect", pos.x, pos.y, RasterGraphicLayer::LAYER_UNIT);
-        playSpellSound(spell);
+    void Level::announceUltimate(Combatant& caster, const SpellInfo& ultimate) {
+        std::shared_ptr<kiln::MovieClip> message = kiln::symbols::create(ultimate.announcement);
+        kiln::Stage* stage = view_->stage();
+        auto target = std::make_shared<kiln::MovieClipTarget>(message);
+        auto animation = std::make_shared<kiln::SpriteAnimation>(target, message->totalFrames() / stage->frameRate(), 1, 0, true);
+        stage->addChild(message);
+        updater_->addObject(animation);
+        animation->signalDisposed().addListener([message](auto*) {
+            if (message->parent() != nullptr)
+                message->parent()->removeChild(message.get());
+        });
+
+        SoundConst::playUltimate(caster.getRace());
     }
 
-    void Level::disentomb(const Spell& spell, Combatant& combatant) {
-        Point2D pos = spell.position;
-        const ArmyStat& stat = ArmyStat::IMMORTALS;
+    void Level::onUltimateReleased(const SpellInfo* ultimate) { signalUltimateCast.dispatch(ultimate); }
 
-        if (combatant.description == player().description) {
-            std::shared_ptr<FSquad> squad = spawnSquad(spell.position, combatant, stat);
-            sendSquad(squad.get(), squad->getMainUnit()->getPosition());
-        } else {
-            KeyNode* node = mostThreatenedNode(combatant);
-            pos = exitPoint(*node);
-            std::shared_ptr<FSquad> squad = spawnSquad(pos, combatant, stat);
-            sendFrom(*node, *squad);
-        }
-
-        playEffect("RaiseDeadSpellEffectClass", pos.x, pos.y, RasterGraphicLayer::LAYER_UNIT);
-        playSpellSound(spell);
+    void Level::onSquadSpawned(Squad& squad) {
+        SquadView& view = *viewOf(squad);
+        iconLayer_->addChild(view.iconPtr());
+        listenSquad(view);
     }
 
-    void Level::bannerSpell(const Spell& spell, Combatant& combatant, const std::string& auraKey, const std::string& bannerKey,
-                            int bannerKind) {
-        const double spellTime = spell.time;
-        const int x = static_cast<int>(spell.position.x), y = static_cast<int>(spell.position.y);
-        groundAura(auraKey, spellTime, x, y);
-        BannerDef def;
-        def.animDef = animDef(bannerKey, spellTime, x, y);
-        def.spellData = std::make_shared<Spell>(spell);
-        def.level = this;
-        def.owner = &combatant;
-        std::shared_ptr<TimedEffect> banner;
+    void Level::showAvatar(Squad& avatar) {
+        UnitView& view = *viewOf(avatar)->viewOf(avatar.getMainUnit());
+        attachLight(view, "AvatarFrontLightEffectClass", true);
+        attachLight(view, "AvatarBackLightEffectClass", false);
+    }
 
-        switch (bannerKind) {
-        case BLOODLUST: banner = std::make_shared<BannerBloodlust>(def); break;
-        case LIBERATION: banner = std::make_shared<BannerOfLiberation>(def); break;
-        case HEROISM: banner = std::make_shared<BannerHeroism>(def); break;
-        default: banner = std::make_shared<BannerHeal>(def); break;
-        }
-
-        addEffect(banner, RasterGraphicLayer::LAYER_UNIT);
-        playSpellSound(spell);
-
-        if (spell.id == SpellInfo::BANNER_OF_CONSECRATION.id)
-            signalHealBanner.dispatch();
+    void Level::attachLight(UnitView& view, const std::string& key, bool above) {
+        view.attach(def_.resources->createRasterObject(key, 0, 0), above);
     }
 
     AnimEffectDef Level::animDef(const std::string& key, double spellTime, int x, int y) {
         AnimEffectDef def;
-        def.anim = std::make_shared<RasterAnimation>(def_.resources->getCachedData(key), def_.resources->animTransitions(key)[0], x, y, 0);
+        def.anim = std::make_shared<kiln::RasterAnimation>(def_.resources->getCachedData(key), def_.resources->animTransitions(key)[0], x, y, 0);
         def.time = spellTime;
 
         return def;
@@ -419,72 +559,11 @@ namespace takeover {
 
     void Level::groundAura(const std::string& key, double spellTime, int x, int y) {
         auto effect = std::make_shared<AnimEffect>(animDef(key, spellTime, x, y));
-        addEffect(effect, RasterGraphicLayer::LAYER_GROUND);
+        addEffect(effect, kiln::RasterGraphicLayer::LAYER_GROUND);
         effect->signalDisposed().addListener(this, &Level::onAuraRemoved);
     }
 
-    void Level::onAuraRemoved(Disposable*) { SoundConst::play(SoundId::BANNER_REMOVE); }
-
-    void Level::lordsJudgement(const Spell& spell) {
-        damageUnitsInRadius(static_cast<int>(spell.time), static_cast<int>(spell.power), spell.radius, spell.position, spell.race);
-        explosion("SpellThunderClass", static_cast<int>(spell.position.x), static_cast<int>(spell.position.y));
-        playSpellSound(spell);
-    }
-
-    void Level::frostEnchantment(const Spell& spell, Combatant& combatant) {
-        const Race race = combatant.getRace();
-        const Point2D pos = spell.position;
-
-        forEachObject(squads_, [&](const std::shared_ptr<Squad>& squad) {
-            if (squad->getRace() == race)
-                squad->enchant(pos, spell.radius, spell.time, static_cast<int>(spell.power));
-        });
-
-        playEffect("FrostEncahntmentEffectClass", pos.x, pos.y, RasterGraphicLayer::LAYER_UNIT);
-        playSpellSound(spell);
-    }
-
-    void Level::iceBlast(const Spell& spell) {
-        const Point2D position = spell.position;
-        AnimEffectDef anim;
-        anim.anim = std::make_shared<RasterAnimation>(def_.resources->getCachedData("IceBlastEffectClass"),
-                                                    def_.resources->animTransitions("IceBlastEffectClass")[0], position.x,
-                                                    position.y, 0);
-        anim.time = anim.anim->transition().mscDuration / 1000;
-        auto effect = std::make_shared<AnimEffect>(anim);
-        effect->signalDisposed().addListener(this, &Level::onIceBlastLanded);
-        addEffect(effect, RasterGraphicLayer::LAYER_UNIT);
-        effect->data = std::make_shared<Spell>(spell);
-        SoundConst::play(SoundId::SPELL_ICE_BLAST_LAUNCH);
-    }
-
-    void Level::onIceBlastLanded(Disposable* disposed) {
-        auto* effect = static_cast<AnimEffect*>(disposed);
-        const auto spell = std::any_cast<std::shared_ptr<Spell>>(effect->data);
-        SplashArea area;
-        Abilities::addFreezeEffects(area.effects, static_cast<int>(spell->time * 1000));
-        area.attackerId = -1;
-        area.radius = spell->radius;
-        area.position = spell->position;
-        applySplashToSquads(area, spell->race);
-        playEffect("IceBlastExplosionClass", area.position.x, area.position.y, RasterGraphicLayer::LAYER_UNIT);
-        playSpellSound(*spell);
-    }
-
-    void Level::terror(const Spell& spell, Combatant& combatant) {
-        const Race race = combatant.getRace();
-        const Point2D pos = spell.position;
-
-        forEachObject(squads_, [&](const std::shared_ptr<Squad>& squad) {
-            if (squad->getRace() != race && squad->isNear(pos, spell.radius))
-                squad->terrify();
-        });
-
-        playEffect("TerrorSpellEffectClass", pos.x, pos.y, RasterGraphicLayer::LAYER_UNIT);
-        playEffect("TerrorFlyingBatEffectClass", pos.x, pos.y, RasterGraphicLayer::LAYER_UNIT);
-        playEffect("TerrorSplashEffectClass", pos.x, pos.y, RasterGraphicLayer::LAYER_GROUND);
-        playSpellSound(spell);
-    }
+    void Level::onAuraRemoved(kiln::Disposable*) { SoundConst::play(SoundId::BANNER_REMOVE); }
 
     // /----- INPUT PROCESSES -----/
 
@@ -529,10 +608,10 @@ namespace takeover {
         if (locked)
             return locked;
 
-        MouseDevice& mouse = *def_.mouse;
+        kiln::MouseDevice& mouse = *def_.mouse;
         if (mouse.wasMoved()) {
-            objectUnderMouse_ = rasterLayer_->findFirstHitTest(mouse.x(), mouse.y() * Y_KOEFF, RasterGraphicLayer::LAYER_UNIT);
-            cursorHitColor_ = hitColorAt(static_cast<int>(mouse.x()), static_cast<int>(mouse.y()));
+            objectUnderMouse_ = rasterLayer_->findFirstHitTest(mouse.x(), mouse.y() * Y_KOEFF, kiln::RasterGraphicLayer::LAYER_UNIT);
+            cursorHitColor_ = battle_->hitColorAt(static_cast<int>(mouse.x()), static_cast<int>(mouse.y()));
         }
 
         if (hasCursorIcon()) {
@@ -601,22 +680,22 @@ namespace takeover {
             return locked;
         }
 
-        MouseDevice& mouse = *def_.mouse;
+        kiln::MouseDevice& mouse = *def_.mouse;
         if (mouse.wasMoved()) {
-            rasterLayer_->allHighLightsOff(RasterGraphicLayer::LAYER_UNIT);
+            rasterLayer_->allHighLightsOff(kiln::RasterGraphicLayer::LAYER_UNIT);
 
             if (objectUnderMouse_ != nullptr) {
                 if (auto* chest = dynamic_cast<ChestView*>(objectUnderMouse_)) {
                     showChestHint(*chest);
                 } else {
                     hideChestHint();
-                    engine::Mouse::cursor = engine::Mouse::Cursor::Button;
+                    kiln::Mouse::cursor = kiln::Mouse::Cursor::Button;
                 }
 
                 objectUnderMouse_->setHighlighted(true);
             } else {
                 hideChestHint();
-                engine::Mouse::cursor = highlightedIcon_ != nullptr ? engine::Mouse::Cursor::Hand : engine::Mouse::Cursor::Auto;
+                kiln::Mouse::cursor = highlightedIcon_ != nullptr ? kiln::Mouse::Cursor::Hand : kiln::Mouse::Cursor::Auto;
             }
 
             if (selectedObject_ != nullptr)
@@ -627,14 +706,8 @@ namespace takeover {
             if (selectedObject_ != nullptr)
                 selectedObject_->setHighlighted(false);
 
-            selectedObject_ = dynamic_cast<NodeContent*>(objectUnderMouse_) != nullptr ? objectUnderMouse_ : nullptr;
-            if (selectedObject_ != nullptr && isModeOn(ST_LOCK_AI)) {
-                // Debug: play the owner of whatever is clicked.
-                if (Combatant* owner = getLocationOwner(*dynamic_cast<NodeContent*>(selectedObject_)->nodeDescription))
-                    def_.player = combatants_.getShared(owner->description.get());
-            }
-
-            signalNodeSelected.dispatch(dynamic_cast<NodeContent*>(selectedObject_));
+            selectedObject_ = nodeOf(objectUnderMouse_) != nullptr ? objectUnderMouse_ : nullptr;
+            signalNodeSelected.dispatch(nodeOf(selectedObject_));
         }
 
         return locked;
@@ -645,7 +718,7 @@ namespace takeover {
             selectedObject_->setHighlighted(false);
 
         selectedObject_ = nullptr;
-        engine::Mouse::cursor = engine::Mouse::Cursor::Auto;
+        kiln::Mouse::cursor = kiln::Mouse::Cursor::Auto;
     }
 
     // Spells ---------------------------------------------------------------------------------------------
@@ -680,12 +753,12 @@ namespace takeover {
         if (!aiming_)
             return false;
 
-        MouseDevice& mouse = *def_.mouse;
+        kiln::MouseDevice& mouse = *def_.mouse;
         if (mouse.wasMoved())
             aimAtMouse();
 
         if (mouse.buttonWasClicked() && canCast()) {
-            castSpell(currentSpell_.get(), &player());
+            battle_->castSpell(currentSpell_.get(), &player());
             stopAiming();
         }
 
@@ -748,19 +821,15 @@ namespace takeover {
     void Level::showSpellCursor(const Spell& spell, bool active) { showCursorIcon(spell.id * 2 + (active ? 0 : 1)); }
 
     void Level::setUltimateIcon(USpellButton& button) {
-        if (auto* icons = symbols::find(*button.image(), "mcIconBack.mcIconSet"))
+        if (auto* icons = kiln::symbols::find(*button.image(), "mcIconBack.mcIconSet"))
             icons->gotoAndStop(playerSpell(3)->id + 1);
     }
 
     const SpellInfo* Level::playerSpell(int buttonId) { return spellInfo(buttonId, player().getRace()); }
 
-    void Level::invalidateStatistics() {
-        LevelVisual::invalidateStatistics();
-        signalStatsChanged.dispatch(this);
-    }
 
-    void Level::killSquad(Squad& squad) {
-        if (hintSquad_ == &squad)
+    void Level::onSquadKilled(Squad& squad) {
+        if (hintSquad_ != nullptr && &hintSquad_->squad() == &squad)
             hideSquadHint();
 
         if (draggedSquad_ == &squad.getKey())
@@ -769,7 +838,7 @@ namespace takeover {
         if (iconEventSquad_ == &squad.getKey())
             clearIconEvent();
 
-        LevelVisual::killSquad(squad);
+        signalSquadKilled.dispatch(&squad);
     }
 
     // Orders ---------------------------------------------------------------------------------------------
@@ -792,10 +861,10 @@ namespace takeover {
         initPathPoints();
 
         // The glows of selected and hovered squad icons are taken from a sample clip.
-        std::shared_ptr<engine::MovieClip> sample = symbols::create("IconsHighligtSetClass");
+        std::shared_ptr<kiln::MovieClip> sample = kiln::symbols::create("IconsHighligtSetClass");
 
         const auto filtersOf = [&](const char* name) {
-            auto* clip = symbols::child<engine::DisplayObject>(*sample, name);
+            auto* clip = kiln::symbols::child<kiln::DisplayObject>(*sample, name);
             return clip ? clip->filters() : std::vector<swf::Filter>{};
         };
 
@@ -825,7 +894,7 @@ namespace takeover {
     }
 
     bool Level::processOrders(double, bool locked) {
-        MouseDevice& mouse = *def_.mouse;
+        kiln::MouseDevice& mouse = *def_.mouse;
 
         if (locked) {
             if (isDragging()) {
@@ -843,20 +912,20 @@ namespace takeover {
             return false;
 
         if (hasIconEvent()) {
-            if (auto* squad = dynamic_cast<FSquad*>(squads_.getObject(iconEventSquad_)))
+            if (SquadView* squad = viewByKey(iconEventSquad_))
                 handleIconEvent(*squad);
 
             clearIconEvent();
         }
 
-        FSquad* squad = isDragging() ? draggedSquad() : nullptr;
+        SquadView* squad = isDragging() ? draggedSquad() : nullptr;
 
         if (mouse.buttonWasReleased()) {
             if (squad != nullptr && cursorIconId_ != iconGoPathOff_) {
                 const Point2D position = convertToLandPoint(targetPosition_);
                 sendSquad(squad, position);
                 sendSelected(position, *squad);
-                SoundConst::playSend(squad->getArmyStat());
+                SoundConst::playSend(squad->squad().getArmyStat());
                 unselectAll();
             }
 
@@ -870,11 +939,11 @@ namespace takeover {
             frontLayer_->graphics().clear();
             const NodeKey* nodeKey = nullptr;
 
-            if (auto* node = dynamic_cast<FKeyNodeContent*>(objectUnderMouse_))
-                nodeKey = node->nodeDescription.get();
+            if (auto* node = dynamic_cast<StrongholdView*>(objectUnderMouse_))
+                nodeKey = node->node().nodeDescription.get();
 
             if (auto* chest = dynamic_cast<ChestView*>(objectUnderMouse_))
-                nodeKey = chest->nodeDescription.get();
+                nodeKey = chest->chest().nodeDescription.get();
 
             Point2D goTarget;
 
@@ -900,15 +969,15 @@ namespace takeover {
                 hidePathPoints();
             }
 
-            if (auto* node = dynamic_cast<KeyNode*>(objectUnderMouse_)) {
-                if (Combatant* owner = getLocationOwner(*node->nodeDescription))
+            if (auto* node = dynamic_cast<KeyNode*>(nodeOf(objectUnderMouse_))) {
+                if (Combatant* owner = battle_->getLocationOwner(*node->nodeDescription))
                     showCursorIcon(isPlayer(owner->description.get()) ? iconGoIn_ : iconAttack_);
             }
         }
 
         draggingOrder_ = squad != nullptr && squad->icon() != nullptr;
         if (draggingOrder_) {
-            engine::Graphics& g = frontLayer_->graphics();
+            kiln::Graphics& g = frontLayer_->graphics();
             g.clear();
             aimPosition_.x += (targetPosition_.x - aimPosition_.x) * 0.4;
             aimPosition_.y += (targetPosition_.y - aimPosition_.y) * 0.4;
@@ -954,7 +1023,7 @@ namespace takeover {
     void Level::updateFrame() {
         frame_.width = def_.mouse->x() - frame_.x;
         frame_.height = def_.mouse->y() - frame_.y;
-        engine::Graphics& g = topLayer_->graphics();
+        kiln::Graphics& g = topLayer_->graphics();
         g.clear();
         g.lineStyle(2, 0x00FF00);
         g.drawRect(frame_.x, frame_.y, frame_.width, frame_.height);
@@ -963,13 +1032,15 @@ namespace takeover {
 
    // /----- SELECTION -----/
 
-    void Level::selectInFrame(const engine::Rectangle& rect) {
-        const engine::Rectangle frame{std::min(rect.x, rect.x + rect.width), std::min(rect.y, rect.y + rect.height),
+    void Level::selectInFrame(const kiln::Rectangle& rect) {
+        const kiln::Rectangle frame{std::min(rect.x, rect.x + rect.width), std::min(rect.y, rect.y + rect.height),
                                     std::abs(rect.width), std::abs(rect.height)};
-        forEachObject(squads_, [&](const std::shared_ptr<Squad>& squad) {
-            auto& fsquad = static_cast<FSquad&>(*squad);
-            if (fsquad.getRace() != player().getRace() || fsquad.icon() == nullptr)
+        forEachObject(battle_->getSquads(), [&](const std::shared_ptr<Squad>& squad) {
+            SquadView* view = viewOf(*squad);
+            if (view == nullptr || squad->getRace() != player().getRace() || view->icon() == nullptr)
                 return;
+
+            SquadView& fsquad = *view;
 
             const double x = fsquad.icon()->x(), y = fsquad.icon()->y();
             const bool inside = x >= frame.x && x < frame.x + frame.width && y >= frame.y && y < frame.y + frame.height;
@@ -978,29 +1049,28 @@ namespace takeover {
     }
 
     void Level::unselectAll() {
-        forEachObject(squads_, [&](const std::shared_ptr<Squad>& squad) {
-            auto& fsquad = static_cast<FSquad&>(*squad);
-            if (fsquad.getRace() == player().getRace())
-                fsquad.setIconHighlight(false, {});
+        forEachObject(battle_->getSquads(), [&](const std::shared_ptr<Squad>& squad) {
+            if (SquadView* view = viewOf(*squad); view != nullptr && squad->getRace() == player().getRace())
+                view->setIconHighlight(false, {});
         });
     }
 
-    void Level::sendSelected(const Point2D& position, FSquad& squad) {
-        std::vector<FSquad*> selected{&squad};
+    void Level::sendSelected(const Point2D& position, SquadView& squad) {
+        std::vector<SquadView*> selected{&squad};
 
-        forEachObject(squads_, [&](const std::shared_ptr<Squad>& other) {
-            auto* fsquad = static_cast<FSquad*>(other.get());
-            if (fsquad->getRace() == player().getRace() && fsquad->isIconHighlighted() && fsquad != &squad)
+        forEachObject(battle_->getSquads(), [&](const std::shared_ptr<Squad>& other) {
+            SquadView* fsquad = viewOf(*other);
+            if (fsquad != nullptr && other->getRace() == player().getRace() && fsquad->isIconHighlighted() && fsquad != &squad)
                 selected.push_back(fsquad);
         });
 
         // Squads standing at the same place leave one after the other.
-        std::vector<std::vector<FSquad*>> groups;
+        std::vector<std::vector<SquadView*>> groups;
 
-        for (FSquad* candidate : selected) {
+        for (SquadView* candidate : selected) {
             std::size_t k = 0;
             for (; k < groups.size(); ++k) {
-                const double d2 = groups[k][0]->getMainUnit()->getPosition().getDistanceTo(candidate->getMainUnit()->getPosition(), true);
+                const double d2 = groups[k][0]->squad().getMainUnit()->getPosition().getDistanceTo(candidate->squad().getMainUnit()->getPosition(), true);
                 if (d2 < 3) {
                     groups[k].push_back(candidate);
                     break;
@@ -1013,16 +1083,16 @@ namespace takeover {
 
         for (auto& group : groups) {
             for (std::size_t k = 0; k < group.size(); ++k) {
-                group[k]->commandGotoPoint(position);
-                group[k]->increaseSpeed(-1, static_cast<double>(k) * 4);
+                group[k]->squad().commandGotoPoint(position);
+                group[k]->squad().increaseSpeed(-1, static_cast<double>(k) * 4);
             }
         }
     }
 
-    void Level::drawOrderArrows(engine::Graphics& graphics, FSquad& squad, const Point2D& aim) {
-        forEachObject(squads_, [&](const std::shared_ptr<Squad>& other) {
-            auto* fsquad = static_cast<FSquad*>(other.get());
-            if (fsquad->getRace() == player().getRace() && fsquad->isIconHighlighted() && fsquad != &squad)
+    void Level::drawOrderArrows(kiln::Graphics& graphics, SquadView& squad, const Point2D& aim) {
+        forEachObject(battle_->getSquads(), [&](const std::shared_ptr<Squad>& other) {
+            SquadView* fsquad = viewOf(*other);
+            if (fsquad != nullptr && other->getRace() == player().getRace() && fsquad->isIconHighlighted() && fsquad != &squad)
                 drawArrow(graphics, Point2D(fsquad->icon()->x(), fsquad->icon()->y()), aim);
         });
     }
@@ -1037,17 +1107,17 @@ namespace takeover {
         iconEventType_ = -1;
     }
 
-    void Level::handleIconEvent(FSquad& squad) {
+    void Level::handleIconEvent(SquadView& squad) {
         switch (iconEventType_) {
-        case FSquad::ICON_EVENT_DOWN:
-            if (isPlayerRace(squad.getRace()))
+        case SquadView::ICON_EVENT_DOWN:
+            if (isPlayerRace(squad.squad().getRace()))
                 startDrag(&squad);
             break;
-        case FSquad::ICON_EVENT_OUT:
+        case SquadView::ICON_EVENT_OUT:
             highlightIcon(false);
             hideSquadHint();
             break;
-        case FSquad::ICON_EVENT_OVER:
+        case SquadView::ICON_EVENT_OVER:
             highlightIcon(true, &squad);
             showSquadHint(squad);
             break;
@@ -1058,7 +1128,7 @@ namespace takeover {
 
     // /----- HIGHLIGHT -----/
 
-    void Level::highlightIcon(bool enable, FSquad* squad) {
+    void Level::highlightIcon(bool enable, SquadView* squad) {
         if (highlightedIcon_ != nullptr) {
             highlightedIcon_->setFilters(savedIconFilters_);
             highlightedIcon_ = nullptr;
@@ -1073,11 +1143,11 @@ namespace takeover {
 
     // /----- DRAG -----/
 
-    void Level::startDrag(FSquad* squad) {
+    void Level::startDrag(SquadView* squad) {
         if (squad == nullptr)
             return;
 
-        draggedSquad_ = &squad->getKey();
+        draggedSquad_ = &squad->squad().getKey();
         showCursorIcon(iconGoPath_);
         aimPosition_ = Point2D(squad->icon()->x(), squad->icon()->y());
         targetPosition_ = aimPosition_;
@@ -1090,9 +1160,14 @@ namespace takeover {
         showCursorIcon(-1);
     }
 
-    FSquad* Level::draggedSquad() { return dynamic_cast<FSquad*>(squads_.getObject(draggedSquad_)); }
+    SquadView* Level::draggedSquad() { return viewByKey(draggedSquad_); }
 
-    void Level::drawArrow(engine::Graphics& graphics, const Point2D& from, const Point2D& to) {
+    SquadView* Level::viewByKey(const SquadKey* key) {
+        Squad* squad = battle_->getSquads().getObject(key);
+        return squad != nullptr ? viewOf(*squad) : nullptr;
+    }
+
+    void Level::drawArrow(kiln::Graphics& graphics, const Point2D& from, const Point2D& to) {
         std::uint32_t color = player().getColor();
 
         if (iconGoPathOff_ == cursorIconId_)
@@ -1108,11 +1183,11 @@ namespace takeover {
         graphics.curveTo(control.x, control.y, to.x, to.y);
     }
 
-    bool Level::sendSquad(FSquad* squad, const Point2D& target) {
+    bool Level::sendSquad(SquadView* squad, const Point2D& target) {
         if (squad == nullptr)
             return false;
 
-        squad->commandGotoPoint(target);
+        squad->squad().commandGotoPoint(target);
         return true;
     }
 
@@ -1125,12 +1200,12 @@ namespace takeover {
 
     void Level::addPathPoint(const Point2D& point) {
         if (pathPointCount_ == static_cast<int>(pathPoints_.size())) {
-            auto dot = std::make_shared<RasterSprite>(def_.resources->createRasterObject("PathPointGreenClass"));
+            auto dot = std::make_shared<kiln::RasterSprite>(def_.resources->createRasterObject("PathPointGreenClass"));
             pathPoints_.push_back(dot);
-            rasterLayer_->addRGLObject(dot, RasterGraphicLayer::LAYER_PATH);
+            rasterLayer_->addRGLObject(dot, kiln::RasterGraphicLayer::LAYER_PATH);
         }
 
-        RasterSprite& dot = *pathPoints_[static_cast<std::size_t>(pathPointCount_)];
+        kiln::RasterSprite& dot = *pathPoints_[static_cast<std::size_t>(pathPointCount_)];
         dot.setX(point.x);
         dot.setY(point.y);
         dot.setVisible(true);
@@ -1155,8 +1230,8 @@ namespace takeover {
         pathPoints_.clear();
     }
 
-    std::optional<std::vector<Point2D>> Level::showPath(FSquad& squad, const Point2D& target) {
-        std::optional<std::vector<Point2D>> path = findRoadPath(squad.getMainUnit()->getPosition(), target, 60 * 60);
+    std::optional<std::vector<Point2D>> Level::showPath(SquadView& squad, const Point2D& target) {
+        std::optional<std::vector<Point2D>> path = battle_->findRoadPath(squad.squad().getMainUnit()->getPosition(), target, 60 * 60);
         if (path) {
             *path = resamplePath(*path, 50);
             pathPointCount_ = 0;
@@ -1165,11 +1240,11 @@ namespace takeover {
                 addPathPoint(p);
 
             // The selected squads' paths too.
-            forEachObject(squads_, [&](const std::shared_ptr<Squad>& other) {
-                auto* fsquad = static_cast<FSquad*>(other.get());
-                if (fsquad->getRace() == player().getRace() && fsquad->isIconHighlighted() && fsquad != &squad) {
+            forEachObject(battle_->getSquads(), [&](const std::shared_ptr<Squad>& other) {
+                SquadView* fsquad = viewOf(*other);
+                if (fsquad != nullptr && other->getRace() == player().getRace() && fsquad->isIconHighlighted() && fsquad != &squad) {
                     // Like the original, a failed path of a selected squad is not checked.
-                    std::optional<std::vector<Point2D>> otherPath = findRoadPath(fsquad->getMainUnit()->getPosition(), target, 60 * 60);
+                    std::optional<std::vector<Point2D>> otherPath = battle_->findRoadPath(fsquad->squad().getMainUnit()->getPosition(), target, 60 * 60);
                     if (!otherPath)
                         return;
 
@@ -1216,7 +1291,7 @@ namespace takeover {
 
     // Squads
 
-    void Level::showSquadHint(FSquad& squad) {
+    void Level::showSquadHint(SquadView& squad) {
 
         if (hintSquad_ == &squad)
             return;
@@ -1227,7 +1302,7 @@ namespace takeover {
         hintSquad_ = &squad;
         HintWindow2* hint = hintLayer_->getHintWindow(hintUnit2_);
 
-        hintSquad_->fillHint(hint, dynamic_cast<engine::MovieClip*>(hint->image()));
+        hintSquad_->fillHint(hint, dynamic_cast<kiln::MovieClip*>(hint->image()));
         hintLayer_->showHintWindowAtRect(hintRect(), hint);
 
         chestHintShown_ = false;

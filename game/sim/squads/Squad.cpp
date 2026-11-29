@@ -26,13 +26,13 @@ namespace takeover {
         pendingEvent_ = 0;
         readyToRemove_ = false;
 
-        // Movement (original: _SafeStr_1180).
+        // Movement.
         pendingDestination_.reset();
         destination_ = Point2D();
         retargetNodeOnArrival_ = false;
         holdPoint_.reset();
 
-        // Healing inside a stronghold (original: _SafeStr_1167).
+        // Healing inside a stronghold.
         nextHealTime_ = 0;
         healAmount_ = getMainUnit()->getHP() / 4 + 1;
     }
@@ -216,7 +216,7 @@ namespace takeover {
         if (!pendingDestination_)
             pendingDestination_ = getMainUnit()->getPosition();
 
-        notifyStartBattle();
+        notify(&Observer::onStartBattle);
     }
 
     void Squad::enterMoving() {
@@ -347,7 +347,7 @@ namespace takeover {
         switch (state) {
         case STATE_IDLE:
             if (event == EV_ALL_DEAD)
-                next = STATE_DEAD, notifyAllUnitsDead();
+                next = STATE_DEAD, notify(&Observer::onAllDead);
             else if (event == EV_MOVE_HOME)
                 next = STATE_MOVING, markRetargetNode();
             else if (event == EV_MOVE)
@@ -365,7 +365,7 @@ namespace takeover {
             break;
         case STATE_MOVING:
             if (event == EV_ALL_DEAD)
-                next = STATE_DEAD, notifyAllUnitsDead();
+                next = STATE_DEAD, notify(&Observer::onAllDead);
             else if (event == EV_ARRIVED)
                 next = STATE_IDLE, notifySquadAtPosition();
             else if (event == EV_MOVE_HOME)
@@ -379,7 +379,7 @@ namespace takeover {
             break;
         case STATE_FIGHTING:
             if (event == EV_ALL_DEAD)
-                next = STATE_DEAD, notifyAllUnitsDead();
+                next = STATE_DEAD, notify(&Observer::onAllDead);
             else if (event == EV_MOVE)
                 next = STATE_MOVING;
             else if (event == EV_ARRIVED)
@@ -389,7 +389,7 @@ namespace takeover {
             break;
         case STATE_HOLDING:
             if (event == EV_ALL_DEAD)
-                next = STATE_DEAD, notifyAllUnitsDead();
+                next = STATE_DEAD, notify(&Observer::onAllDead);
             else if (event == EV_MOVE_HOME)
                 next = STATE_MOVING, markRetargetNode();
             else if (event == EV_MOVE)
@@ -403,7 +403,7 @@ namespace takeover {
             break;
         case STATE_INSIDE:
             if (event == EV_ALL_DEAD)
-                next = STATE_DEAD, notifyAllUnitsDead();
+                next = STATE_DEAD, notify(&Observer::onAllDead);
             else if (event == EV_MOVE_HOME)
                 next = STATE_MOVING, markRetargetNode();
             else if (event == EV_MOVE)
@@ -435,6 +435,7 @@ namespace takeover {
     }
 
     void Squad::notifySquadAtPosition() {
+        notify(&Observer::onAtPosition);
         const Point2D position = getMainUnit()->getPosition();
         KeyNode* node = level_->nodeAt(position);
         if (node != nullptr) {
@@ -512,7 +513,13 @@ namespace takeover {
         clearCaches();
     }
 
+    void Squad::update(double dt) {
+        SquadBase::update(dt);
+        notify(&Observer::onUpdated, dt);
+    }
+
     void Squad::customDispose() {
+        notify(&Observer::onDispose);
         level_ = nullptr;
         clearCaches();
         clearMovement();
@@ -567,16 +574,28 @@ namespace takeover {
     }
 
     void Squad::checkDeath() {
-        int alive = 0;
+        aliveCount_ = 0;
+        int corpses = 0;
 
-        for (auto& [index, unit] : units_)
+        for (auto& [index, unit] : units_) {
             if (!unit->isDead())
-                ++alive;
-        if (alive == 0)
+                ++aliveCount_;
+            else if (!unit->isBuried())
+                ++corpses;
+        }
+
+        if (aliveCount_ == 0) {
             postEvent(EV_ALL_DEAD);
+
+            // The squad goes once its corpses are buried.
+            if (corpses == 0)
+                readyToRemove_ = true;
+        }
     }
 
     void Squad::changeFSMState(int state) {
+        notify(&Observer::onStateChange, state);
+
         if (state_ == state)
             return;
 

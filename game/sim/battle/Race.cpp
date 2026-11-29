@@ -1,5 +1,7 @@
 #include "game/sim/battle/Race.h"
 
+#include <stdexcept>
+
 namespace takeover {
 
     std::string raceTag(Race race) {
@@ -12,6 +14,14 @@ namespace takeover {
         }
 
         return "";
+    }
+
+    Race raceFromName(std::string_view name) {
+        for (const Race race : {Race::TheEmpire, Race::Westaria, Race::TheKhaganate, Race::TheCult, Race::Bandits})
+            if (raceTag(race).ends_with(name))
+                return race;
+
+        throw std::invalid_argument("unknown race " + std::string(name));
     }
 
     namespace unit_types {

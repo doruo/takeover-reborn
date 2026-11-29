@@ -1,8 +1,7 @@
 #include "game/progress/Profile.h"
 
 #include "game/data/LevelInfo.h"
-#include "game/framework/core/As3.h"
-#include "game/framework/storage/SerializableObject.h"
+#include "engine/core/As3.h"
 
 namespace takeover {
 
@@ -31,7 +30,7 @@ namespace takeover {
 
     double Profile::addMissionResult(const LevelProgress& result, const LevelInfo& level) {
         const int levelNum = level.levelNum();
-        double xp = result.completeStatus != LevelProgress::RANK_NEW ? missionXp(level) : as3::round(missionXp(level) / 5.0);
+        double xp = result.completeStatus != LevelProgress::RANK_NEW ? missionXp(level) : kiln::as3::round(missionXp(level) / 5.0);
         selectedCompany().setXp(selectedCompany().xp() + static_cast<std::uint32_t>(xp));
 
         // The original records every campaign's rank in the Westaria metric.
@@ -55,33 +54,6 @@ namespace takeover {
             company.reset();
 
         badges_->reset();
-    }
-
-    void Profile::serialize(ByteArray& data) const {
-        SerializableObject object;
-        object.add("on", SerializableObject::BOOLEAN, enabled_);
-        object.save(data);
-        SerializableObject().save(data); // empty per-profile statistics (original: _SafeStr_3546)
-
-        for (const CompanyProgress& company : companies_)
-            company.serialize(data);
-
-        badges_->serialize(data);
-    }
-
-    void Profile::deserialize(ByteArray& data) {
-        SerializableObject object;
-        object.load(data);
-
-        if (object.has("on"))
-            enabled_ = object.getBool("on");
-
-        SerializableObject().load(data);
-
-        for (CompanyProgress& company : companies_)
-            company.deserialize(data);
-
-        badges_->deserialize(data);
     }
 
 } // namespace takeover

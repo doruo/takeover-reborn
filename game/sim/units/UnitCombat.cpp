@@ -1,6 +1,8 @@
 #include "game/sim/units/UnitCombat.h"
 
+#include "engine/core/As3.h"
 #include "game/sim/abilities/UnitParams.h"
+#include "game/sim/battle/ArmyStat.h"
 #include "game/sim/units/Unit.h"
 
 #include <algorithm>
@@ -43,7 +45,7 @@ namespace takeover {
 
         if (attackTime_ >= hitTime_ && previousAttackTime_ < hitTime_) {
             unit_->launchMissile(targetId);
-            unit_->activateDistanceAttack();
+            unit_->notify(&Unit::Observer::onShot);
         }
 
         previousAttackTime_ = attackTime_;
@@ -62,7 +64,7 @@ namespace takeover {
 
         if (attackTime_ >= hitTime_ && previousAttackTime_ < hitTime_) {
             target.onMeleeHitBy(*unit_);
-            unit_->activateAttack();
+            unit_->notify(&Unit::Observer::onStrike);
         }
 
         previousAttackTime_ = attackTime_;
@@ -130,12 +132,12 @@ namespace takeover {
             unit_->increaseSpeed(1.75, 1.5);
         } else if (unit_->hasDash()) {
             unit_->increaseSpeed(15, 0.5);
-            unit_->changeAnimTo_Special();
+            unit_->notify(&Unit::Observer::onSpecial);
         }
     }
 
     void UnitCombat::enterApproach() {
-        unit_->changeAnimTo_Go();
+        unit_->notify(&Unit::Observer::onGo);
         resetPursuit();
     }
 
@@ -144,8 +146,16 @@ namespace takeover {
         attackTime_ = previousAttackTime_;
     }
 
+    double UnitCombat::playAttack(int attack, double period) {
+        // The animation lasts its natural length, sped up to fit the period.
+        const double natural = unit_->getArmyStat()->attackSeconds[static_cast<std::size_t>(attack)][static_cast<std::size_t>(unit_->facing())];
+        const double length = natural > 0 ? std::min(natural, period) : period;
+        unit_->notify(&Unit::Observer::onAttack, attack, length);
+        return length;
+    }
+
     void UnitCombat::startShotAnimation() {
-        animationLength_ = unit_->changeAnimTo_DistanceAttack(unit_->rangedAttackPeriod());
+        animationLength_ = playAttack(0, unit_->rangedAttackPeriod());
         hitTime_ = animationLength_ * unit_->attackAnimFactor();
     }
 
@@ -155,7 +165,10 @@ namespace takeover {
     }
 
     void UnitCombat::startStrikeAnimation() {
-        animationLength_ = unit_->changeAnimTo_Attack(unit_->meleeAttackPeriod());
+        // Melee soldiers with two attack animations pick one at random.
+        // Ranged soldiers in melee always take the second one.
+        const bool second = unit_->getArmyStat()->hasSecondAttack() && (unit_->getRange() != 0 || kiln::as3::random() >= 0.5);
+        animationLength_ = playAttack(second ? 1 : 0, unit_->meleeAttackPeriod());
         hitTime_ = animationLength_ * 3 / 4;
     }
 
@@ -220,7 +233,7 @@ namespace takeover {
         else if (state == RANGED)
             enterRanged();
         else if (state == WAIT)
-            unit_->changeAnimTo_Stand();
+            unit_->notify(&Unit::Observer::onStand);
     }
 
     void UnitCombat::onExitState(int state) {

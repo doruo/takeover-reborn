@@ -1,5 +1,4 @@
-// Conditions.h - numbers that badges watch, and conditions on them
-// (original: package _SafePkg_1601).
+// Conditions.h - numbers that badges watch, and conditions on them.
 //
 //   Metric             a named number with an update rule (keep the last,
 //                      the max or the min value written)
@@ -8,7 +7,7 @@
 //   Achievement        becomes unlocked, once, when its condition holds
 #pragma once
 
-#include "game/framework/core/Disposable.h"
+#include "engine/core/Disposable.h"
 
 #include <memory>
 #include <string>
@@ -16,25 +15,24 @@
 
 namespace takeover {
 
-    /// How a Metric merges a new value (original: _SafeCls_1600).
+    /// How a Metric merges a new value.
     enum class MetricMode { Last, Max, Min };
 
-    /// Original: _SafePkg_1601/Metric.
-    class Metric : public Disposable {
+    class Metric : public kiln::Disposable {
     public:
         explicit Metric(std::string key = "", MetricMode mode = MetricMode::Last) : key_(std::move(key)), mode_(mode) {}
 
-        /// Dispatched with (metric, key) when the value changes (original: _SafeStr_1722).
-        Signal<Metric*, const std::string&> signalChanged;
+        /// Dispatched with (metric, key) when the value changes.
+        kiln::Signal<Metric*, const std::string&> signalChanged;
 
         [[nodiscard]] double value() const { return value_; }
         void setValue(double value);
-        [[nodiscard]] double previousValue() const { return previous_; } ///< _SafeStr_1726
+        [[nodiscard]] double previousValue() const { return previous_; }
         [[nodiscard]] const std::string& key() const { return key_; }
         [[nodiscard]] MetricMode mode() const { return mode_; }
         void setMode(MetricMode mode) { mode_ = mode; }
         void reset() { value_ = previous_ = 0; }
-        /// Re-sends the current value (original: _SafeStr_1725).
+        /// Re-sends the current value.
         void touch();
 
     protected:
@@ -47,11 +45,10 @@ namespace takeover {
         double previous_ = 0;
     };
 
-    /// Original: interface _SafeCls_3138.
-    class Condition : public Disposable {
+    class Condition : public kiln::Disposable {
     public:
         [[nodiscard]] bool fulfilled() const { return fulfilled_; }
-        Signal<Condition*> signalChanged; ///< Original: _SafeStr_1722.
+        kiln::Signal<Condition*> signalChanged;
 
     protected:
         void setFulfilled(bool value);
@@ -59,26 +56,24 @@ namespace takeover {
         bool fulfilled_ = false;
     };
 
-    enum class Comparison { Equal, NotEqual, Less, LessOrEqual, Greater, GreaterOrEqual }; ///< _SafeCls_2958
+    enum class Comparison { Equal, NotEqual, Less, LessOrEqual, Greater, GreaterOrEqual };
 
-    /// Original: _SafeCls_3317.
     class MetricCondition : public Condition {
     public:
         MetricCondition(std::shared_ptr<Metric> metric, Comparison comparison, double constant);
         [[nodiscard]] Metric* metric() const { return metric_.get(); }
-        [[nodiscard]] double constant() const { return constant_; } ///< _SafeStr_3325
+        [[nodiscard]] double constant() const { return constant_; }
 
     private:
-        void evaluate(); ///< _SafeStr_3323
+        void evaluate();
         void onMetricChanged(Metric*, const std::string&);
         std::shared_ptr<Metric> metric_;
         Comparison comparison_;
         double constant_;
     };
 
-    enum class LogicalOperator { And, Or }; ///< _SafeCls_1860
+    enum class LogicalOperator { And, Or };
 
-    /// Original: _SafePkg_1601/LogicalCondition.
     class LogicalCondition : public Condition {
     public:
         LogicalCondition(LogicalOperator op, std::vector<std::shared_ptr<Condition>> operands);
@@ -90,19 +85,18 @@ namespace takeover {
         std::vector<std::shared_ptr<Condition>> operands_;
     };
 
-    /// A condition that latches: once fulfilled it stays unlocked until reset
-    /// (original: _SafeCls_3336).
+    /// A condition that latches: once fulfilled it stays unlocked until reset.
     class Achievement : public Condition {
     public:
         explicit Achievement(std::shared_ptr<Condition> condition, bool manualVerify = false);
 
-        Signal<Achievement*> signalUnlocked; ///< Original: _SafeStr_3338.
+        kiln::Signal<Achievement*> signalUnlocked;
         [[nodiscard]] Condition* condition() const { return condition_.get(); }
 
-        void verify(); ///< _SafeStr_3323
+        void verify();
         void reset();
         void unlock();
-        void setUnlockedSilently() { fulfilled_ = true; } ///< _SafeStr_3341
+        void setUnlockedSilently() { fulfilled_ = true; }
 
     protected:
         void customDispose() override;

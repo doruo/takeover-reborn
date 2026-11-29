@@ -2,14 +2,14 @@
 
 #include "engine/platform/Application.h"
 #include "game/data/GameData.h"
-#include "game/framework/Symbols.h"
+#include "engine/assets/Symbols.h"
 #include "game/gui/GameScreen.h"
 
 namespace takeover {
 
-    using engine::MouseEvent;
+    using kiln::MouseEvent;
 
-    Branding::Branding(engine::MovieClip* iriy, engine::MovieClip* armor, engine::MovieClip* a10com, bool preloader)
+    Branding::Branding(kiln::MovieClip* iriy, kiln::MovieClip* armor, kiln::MovieClip* a10com, bool preloader)
         : iriy_(sharedClip(iriy)), a10_(sharedClip(a10com)) {
         if (A10_COM) {
             enableA10Link(a10_.get(), true);
@@ -26,7 +26,7 @@ namespace takeover {
         if (preloader && A10_COM) {
             armor->setVisible(false);
         } else {
-            armor_ = std::make_unique<MovieClipButton>(sharedClip(armor));
+            armor_ = std::make_unique<kiln::MovieClipButton>(sharedClip(armor));
             armor_->button()->addEventListener(MouseEvent::CLICK, this, &Branding::onArmorGames);
         }
     }
@@ -48,13 +48,13 @@ namespace takeover {
         }
     }
 
-    void Branding::enableIriyLinks(engine::MovieClip* logo, bool enable) {
+    void Branding::enableIriyLinks(kiln::MovieClip* logo, bool enable) {
         
         if (logo == nullptr)
             return;
 
         const auto link = [&](std::string_view name, void (Branding::*handler)(MouseEvent&)) {
-            engine::MovieClip* button = symbols::child(logo, name);
+            kiln::MovieClip* button = kiln::symbols::child(logo, name);
             
             if (button == nullptr)
                 return;
@@ -77,8 +77,8 @@ namespace takeover {
         link("btnIriyTwitter", &Branding::onTwitter);
     }
 
-    void Branding::enableA10Link(engine::MovieClip* logo, bool enable) {
-        engine::MovieClip* button = symbols::child(logo, "btnA10Com");
+    void Branding::enableA10Link(kiln::MovieClip* logo, bool enable) {
+        kiln::MovieClip* button = kiln::symbols::child(logo, "btnA10Com");
         if (button == nullptr)
             return;
 
@@ -88,10 +88,10 @@ namespace takeover {
             button->removeEventListener(MouseEvent::CLICK, this, &Branding::onA10);
     }
 
-    void Branding::onA10(MouseEvent&) { engine::navigateToURL(GameData::get().links.a10); }
-    void Branding::onTwitter(MouseEvent&) { engine::navigateToURL(GameData::get().links.iriySoftTwitter); }
-    void Branding::onFacebook(MouseEvent&) { engine::navigateToURL(GameData::get().links.iriySoftFacebook); }
-    void Branding::onIriySoft(MouseEvent&) { engine::navigateToURL(GameData::get().links.iriySoft); }
-    void Branding::onArmorGames(MouseEvent&) { engine::navigateToURL(GameData::get().links.armorGames); }
+    void Branding::onA10(MouseEvent&) { kiln::navigateToURL(GameData::get().links.a10); }
+    void Branding::onTwitter(MouseEvent&) { kiln::navigateToURL(GameData::get().links.iriySoftTwitter); }
+    void Branding::onFacebook(MouseEvent&) { kiln::navigateToURL(GameData::get().links.iriySoftFacebook); }
+    void Branding::onIriySoft(MouseEvent&) { kiln::navigateToURL(GameData::get().links.iriySoft); }
+    void Branding::onArmorGames(MouseEvent&) { kiln::navigateToURL(GameData::get().links.armorGames); }
 
 } // namespace takeover

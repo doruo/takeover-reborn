@@ -1,6 +1,6 @@
 #include "game/gui/PlayerStatPanel.h"
 
-#include "game/framework/Symbols.h"
+#include "engine/assets/Symbols.h"
 #include "game/gui/GameScreen.h"
 #include "game/progress/Profile.h"
 
@@ -8,20 +8,20 @@
 
 namespace takeover {
 
-    PlayerStatPanel::PlayerStatPanel(engine::MovieClip* panel, Profile& profile)
+    PlayerStatPanel::PlayerStatPanel(kiln::MovieClip* panel, Profile& profile)
         : panel_(sharedClip(panel)), profile_(&profile) {
         refresh();
     }
 
     void PlayerStatPanel::refresh() {
         CompanyProgress& campaign = profile_->selectedCompany();
-        symbols::child(*panel_, "mcPanel")->gotoAndStop(campaign.info().number() + 1);
-        symbols::child<engine::TextField>(*panel_, "txtRankNum")->setText(std::to_string(campaign.rank()));
-        symbols::child<engine::TextField>(*panel_, "txtEdictsNum")->setText(std::to_string(campaign.freeSkillPoints()));
+        kiln::symbols::child(*panel_, "mcPanel")->gotoAndStop(campaign.info().number() + 1);
+        kiln::symbols::child<kiln::TextField>(*panel_, "txtRankNum")->setText(std::to_string(campaign.rank()));
+        kiln::symbols::child<kiln::TextField>(*panel_, "txtEdictsNum")->setText(std::to_string(campaign.freeSkillPoints()));
         const int current = campaign.xpInRank();
         const int max = campaign.rankSpan();
-        auto* xpText = symbols::child<engine::TextField>(*panel_, "txtXP");
-        engine::MovieClip* bar = symbols::child(*panel_, "mcXPIndicator");
+        auto* xpText = kiln::symbols::child<kiln::TextField>(*panel_, "txtXP");
+        kiln::MovieClip* bar = kiln::symbols::child(*panel_, "mcXPIndicator");
 
         if (max == 0) {
             xpText->setHtmlText("<FONT COLOR='#FFFF00'> MAX RANK </FONT>");

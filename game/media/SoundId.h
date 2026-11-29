@@ -1,4 +1,4 @@
-// SoundId.h - ids of the game's sound effects (original: media/_SafeStr_1268).
+// SoundId.h - ids of the game's sound effects.
 #pragma once
 
 namespace takeover::SoundId {

@@ -1,0 +1,367 @@
+// The kinds of squads.
+//
+// race, type, tier   the stronghold recruits the unit of its race, type and
+//                    tier. Bandits are the neutral monsters of the maps.
+// count              soldiers in a squad
+// damage             minimum and maximum per hit
+// attackSpeed        tenths of a second between two hits
+// range              0 for melee squads. meleePenalty is the damage lost in melee
+// upkeep             supply used
+// abilities          name and optional value, see sim/abilities/Abilities.cpp
+// animation          frames and scale of the battle clips (none for the older
+//                    art set), attack animation speed, where missiles start
+//                    and appear, walk animation speed, missile flight time in
+//                    tenths of a second
+// sounds             only the ones that differ from the defaults of the type
+//                    attack sword, shoot bow (siege for Siege), hit arrow
+//                    (siege), death man (horse for Cavalry, siege), send
+//                    soldiers (horses, siege, crowd for Magic), cry soldiers
+//                    (none for Siege)
+// giant              large body, longer melee reach
+// edicts             edicts that only change this unit, as cost (percent of
+//                    the cost), extraUnits (soldiers) and regeneration
+[
+    {
+        "id": "guards", "name": "Guards", "race": "Westaria", "type": "Infantry", "tier": 1,
+        "hp": 26, "count": 9, "damage": [2, 3], "attackSpeed": 15, "range": 0, "meleePenalty": 0,
+        "morale": 50, "speed": 40, "cost": 100, "upkeep": 1,
+        "abilities": [],
+        "animation": { "frames": 3, "attack": 0.75, "shotHeight": 0, "shotRadius": 0, "walk": 11, "missileTime": 5 }
+    },
+    {
+        "id": "warriors", "name": "Warriors", "race": "Khaganate", "type": "Infantry", "tier": 1,
+        "hp": 18, "count": 9, "damage": [3, 4], "attackSpeed": 15, "range": 0, "meleePenalty": 0,
+        "morale": 50, "speed": 40, "cost": 100, "upkeep": 1,
+        "abilities": [],
+        "animation": { "frames": 3, "attack": 0.75, "shotHeight": 0, "shotRadius": 0, "walk": 11, "missileTime": 5 }
+    },
+    {
+        "id": "rebels", "name": "Rebels", "race": "Cult", "type": "Infantry", "tier": 1,
+        "hp": 22, "count": 9, "damage": [1, 5], "attackSpeed": 16, "range": 0, "meleePenalty": 0,
+        "morale": 50, "speed": 40, "cost": 100, "upkeep": 1,
+        "abilities": ["LongSpear 50"],
+        "animation": { "frames": 3, "attack": 0.75, "shotHeight": 0, "shotRadius": 0, "walk": 11, "missileTime": 5 }
+    },
+    {
+        "id": "undying_warriors", "name": "Undying Warriors", "race": "Empire", "type": "Infantry", "tier": 1,
+        "hp": 18, "count": 9, "damage": [2, 4], "attackSpeed": 17, "range": 0, "meleePenalty": 0,
+        "morale": 50, "speed": 40, "cost": 100, "upkeep": 1,
+        "abilities": ["Undead"],
+        "animation": { "frames": 3, "attack": 0.75, "shotHeight": 0, "shotRadius": 0, "walk": 11, "missileTime": 5 },
+        "sounds": { "death": "undead", "cry": "undead" }
+    },
+    {
+        "id": "swordsmen", "name": "Swordsmen", "race": "Westaria", "type": "Infantry", "tier": 2,
+        "hp": 36, "count": 9, "damage": [3, 4], "attackSpeed": 15, "range": 0, "meleePenalty": 0,
+        "morale": 50, "speed": 40, "cost": 100, "upkeep": 1,
+        "abilities": ["ShieldWall 15"],
+        "animation": { "frames": 3, "attack": 0.75, "shotHeight": 0, "shotRadius": 0, "walk": 11, "missileTime": 5 }
+    },
+    {
+        "id": "immortals", "name": "Immortals", "race": "Khaganate", "type": "Infantry", "tier": 2,
+        "hp": 25, "count": 9, "damage": [4, 6], "attackSpeed": 15, "range": 0, "meleePenalty": 0,
+        "morale": 50, "speed": 40, "cost": 100, "upkeep": 1,
+        "abilities": ["Undead"],
+        "animation": { "frames": 3, "attack": 0.75, "shotHeight": 0, "shotRadius": 0, "walk": 11, "missileTime": 5 },
+        "sounds": { "death": "undead", "cry": "undead" },
+        "edicts": { "cost": "UNDEAD_COST", "extraUnits": "IMMORTALS_EXTRA_UNITS" }
+    },
+    {
+        "id": "myrmidons", "name": "Myrmidons", "race": "Cult", "type": "Infantry", "tier": 2,
+        "hp": 28, "count": 9, "damage": [2, 7], "attackSpeed": 16, "range": 0, "meleePenalty": 0,
+        "morale": 50, "speed": 40, "cost": 100, "upkeep": 1,
+        "abilities": ["LongSpear 50"],
+        "animation": { "frames": 3, "attack": 0.75, "shotHeight": 0, "shotRadius": 0, "walk": 11, "missileTime": 5 }
+    },
+    {
+        "id": "zombie_warriors", "name": "Zombie Warriors", "race": "Empire", "type": "Infantry", "tier": 2,
+        "hp": 25, "count": 9, "damage": [3, 5], "attackSpeed": 17, "range": 0, "meleePenalty": 0,
+        "morale": 50, "speed": 40, "cost": 100, "upkeep": 1,
+        "abilities": ["Undead"],
+        "animation": { "frames": 3, "attack": 0.75, "shotHeight": 0, "shotRadius": 0, "walk": 11, "missileTime": 5 },
+        "sounds": { "death": "undead", "cry": "undead" }
+    },
+    {
+        "id": "legionaries", "name": "Legionaries", "race": "Westaria", "type": "Infantry", "tier": 3,
+        "hp": 40, "count": 9, "damage": [4, 5], "attackSpeed": 15, "range": 0, "meleePenalty": 0,
+        "morale": 50, "speed": 40, "cost": 100, "upkeep": 1,
+        "abilities": ["ShieldWall 20", "Discipline"],
+        "animation": { "frames": 4, "attack": 0.75, "shotHeight": 0, "shotRadius": 0, "walk": 11, "missileTime": 5 }
+    },
+    {
+        "id": "archers", "name": "Archers", "race": "Westaria", "type": "Archers", "tier": 1,
+        "hp": 16, "count": 9, "damage": [4, 8], "attackSpeed": 30, "range": 100, "meleePenalty": 70,
+        "morale": 50, "speed": 40, "cost": 120, "upkeep": 1,
+        "abilities": [],
+        "animation": { "frames": 4, "attack": 0.75, "shotHeight": 0, "shotRadius": 0, "walk": 11, "missileTime": 10 },
+        "sounds": { "cry": "archers" }
+    },
+    {
+        "id": "hunters", "name": "Hunters", "race": "Khaganate", "type": "Archers", "tier": 1,
+        "hp": 15, "count": 9, "damage": [4, 10], "attackSpeed": 30, "range": 100, "meleePenalty": 70,
+        "morale": 50, "speed": 40, "cost": 120, "upkeep": 1,
+        "abilities": ["Poisonous 1"],
+        "animation": { "frames": 4, "attack": 0.75, "shotHeight": 0, "shotRadius": 0, "walk": 11, "missileTime": 10 },
+        "sounds": { "cry": "archers" }
+    },
+    {
+        "id": "gunsmiths", "name": "Gunsmiths", "race": "Cult", "type": "Archers", "tier": 1,
+        "hp": 14, "count": 9, "damage": [2, 8], "attackSpeed": 20, "range": 115, "meleePenalty": 70,
+        "morale": 50, "speed": 40, "cost": 120, "upkeep": 1,
+        "abilities": [],
+        "animation": { "frames": 4, "attack": 0.05, "shotHeight": 25, "shotRadius": 25, "walk": 11, "missileTime": 3 },
+        "sounds": { "attack": "staff", "shoot": "gun", "hit": "none", "cry": "archers" }
+    },
+    {
+        "id": "undying_archers", "name": "Undying Archers", "race": "Empire", "type": "Archers", "tier": 1,
+        "hp": 12, "count": 9, "damage": [4, 8], "attackSpeed": 30, "range": 100, "meleePenalty": 70,
+        "morale": 50, "speed": 40, "cost": 120, "upkeep": 1,
+        "abilities": ["Undead"],
+        "animation": { "frames": 4, "attack": 0.75, "shotHeight": 0, "shotRadius": 0, "walk": 11, "missileTime": 10 },
+        "sounds": { "death": "undead", "cry": "undead" }
+    },
+    {
+        "id": "crossbowmen", "name": "Crossbowmen", "race": "Westaria", "type": "Archers", "tier": 2,
+        "hp": 22, "count": 9, "damage": [8, 10], "attackSpeed": 30, "range": 100, "meleePenalty": 70,
+        "morale": 50, "speed": 40, "cost": 120, "upkeep": 1,
+        "abilities": [],
+        "animation": { "frames": 4, "attack": 0.75, "shotHeight": 0, "shotRadius": 0, "walk": 11, "missileTime": 10 },
+        "sounds": { "cry": "archers" }
+    },
+    {
+        "id": "serpent_archers", "name": "Serpent Archers", "race": "Khaganate", "type": "Archers", "tier": 2,
+        "hp": 18, "count": 9, "damage": [7, 14], "attackSpeed": 30, "range": 100, "meleePenalty": 70,
+        "morale": 50, "speed": 40, "cost": 120, "upkeep": 1,
+        "abilities": ["Poisonous 2"],
+        "animation": { "frames": 4, "attack": 0.75, "shotHeight": 0, "shotRadius": 0, "walk": 11, "missileTime": 10 },
+        "sounds": { "cry": "archers" }
+    },
+    {
+        "id": "gunbots", "name": "Gunbots", "race": "Cult", "type": "Archers", "tier": 2,
+        "hp": 27, "count": 6, "damage": [8, 14], "attackSpeed": 20, "range": 115, "meleePenalty": 70,
+        "morale": 50, "speed": 40, "cost": 120, "upkeep": 1,
+        "abilities": ["Mechanism"],
+        "animation": { "frames": 4, "attack": 0.15, "shotHeight": 25, "shotRadius": 10, "walk": 11, "missileTime": 3 },
+        "sounds": { "shoot": "gun", "hit": "none", "death": "bot", "send": "bots", "cry": "bots" }
+    },
+    {
+        "id": "skeleton_archers", "name": "Skeleton Archers", "race": "Empire", "type": "Archers", "tier": 2,
+        "hp": 16, "count": 9, "damage": [8, 10], "attackSpeed": 30, "range": 100, "meleePenalty": 70,
+        "morale": 50, "speed": 40, "cost": 120, "upkeep": 1,
+        "abilities": ["Undead"],
+        "animation": { "frames": 4, "attack": 0.75, "shotHeight": 0, "shotRadius": 0, "walk": 11, "missileTime": 10 },
+        "sounds": { "death": "undead", "cry": "undead" }
+    },
+    {
+        "id": "giantbots", "name": "Giantbots", "race": "Cult", "type": "Archers", "tier": 3,
+        "hp": 200, "count": 1, "damage": [30, 50], "attackSpeed": 10, "range": 115, "meleePenalty": 0,
+        "morale": 50, "speed": 40, "cost": 120, "upkeep": 1,
+        "abilities": ["Mechanism", "MartialArtists"],
+        "animation": { "frames": 4, "attack": 0.15, "shotHeight": 55, "shotRadius": 15, "walk": 11, "missileTime": 3 },
+        "sounds": { "shoot": "gun", "hit": "none", "death": "bot", "send": "bots", "cry": "bots" },
+        "giant": true,
+        "edicts": { "regeneration": "GIANTBOTS_REGENERATION" }
+    },
+    {
+        "id": "knights", "name": "Knights", "race": "Westaria", "type": "Cavalry", "tier": 1,
+        "hp": 58, "count": 5, "damage": [5, 8], "attackSpeed": 15, "range": 0, "meleePenalty": 0,
+        "morale": 50, "speed": 60, "cost": 180, "upkeep": 1,
+        "abilities": ["Charge 2"],
+        "animation": { "frames": 3, "attack": 0.75, "shotHeight": 0, "shotRadius": 0, "walk": 15.5, "missileTime": 5 }
+    },
+    {
+        "id": "nomads", "name": "Nomads", "race": "Khaganate", "type": "Cavalry", "tier": 1,
+        "hp": 40, "count": 7, "damage": [4, 7], "attackSpeed": 15, "range": 0, "meleePenalty": 0,
+        "morale": 50, "speed": 60, "cost": 180, "upkeep": 1,
+        "abilities": ["Charge 2"],
+        "animation": { "frames": 4, "attack": 0.75, "shotHeight": 0, "shotRadius": 0, "walk": 15.5, "missileTime": 5 }
+    },
+    {
+        "id": "lancers", "name": "Lancers", "race": "Cult", "type": "Cavalry", "tier": 1,
+        "hp": 54, "count": 5, "damage": [4, 10], "attackSpeed": 17, "range": 0, "meleePenalty": 0,
+        "morale": 50, "speed": 60, "cost": 180, "upkeep": 1,
+        "abilities": ["Charge 2"],
+        "animation": { "frames": 3, "attack": 0.75, "shotHeight": 0, "shotRadius": 0, "walk": 15.5, "missileTime": 5 }
+    },
+    {
+        "id": "undying_horsemen", "name": "Undying Horsemen", "race": "Empire", "type": "Cavalry", "tier": 1,
+        "hp": 54, "count": 5, "damage": [5, 8], "attackSpeed": 17, "range": 0, "meleePenalty": 0,
+        "morale": 50, "speed": 60, "cost": 180, "upkeep": 1,
+        "abilities": ["Charge 2", "Undead"],
+        "animation": { "frames": 3, "attack": 0.75, "shotHeight": 0, "shotRadius": 0, "walk": 15.5, "missileTime": 5 },
+        "sounds": { "death": "undead", "cry": "undead" }
+    },
+    {
+        "id": "champions", "name": "Champions", "race": "Westaria", "type": "Cavalry", "tier": 2,
+        "hp": 72, "count": 5, "damage": [6, 9], "attackSpeed": 15, "range": 0, "meleePenalty": 0,
+        "morale": 50, "speed": 60, "cost": 180, "upkeep": 1,
+        "abilities": ["Charge 2"],
+        "animation": { "frames": 3, "attack": 0.75, "shotHeight": 0, "shotRadius": 0, "walk": 15.5, "missileTime": 5 }
+    },
+    {
+        "id": "raiders", "name": "Raiders", "race": "Khaganate", "type": "Cavalry", "tier": 2,
+        "hp": 48, "count": 7, "damage": [5, 8], "attackSpeed": 15, "range": 0, "meleePenalty": 0,
+        "morale": 50, "speed": 60, "cost": 180, "upkeep": 1,
+        "abilities": ["Charge 2", "Intimidation 20"],
+        "animation": { "frames": 4, "attack": 0.75, "shotHeight": 0, "shotRadius": 0, "walk": 15.5, "missileTime": 5 }
+    },
+    {
+        "id": "dragon_lancers", "name": "Dragon Lancers", "race": "Cult", "type": "Cavalry", "tier": 2,
+        "hp": 67, "count": 5, "damage": [6, 11], "attackSpeed": 17, "range": 0, "meleePenalty": 0,
+        "morale": 50, "speed": 60, "cost": 180, "upkeep": 1,
+        "abilities": ["Charge 2"],
+        "animation": { "frames": 3, "scale": 0.9, "attack": 0.75, "shotHeight": 0, "shotRadius": 0, "walk": 15.5, "missileTime": 5 },
+        "sounds": { "death": "reptile", "send": "reptiles" }
+    },
+    {
+        "id": "dark_knights", "name": "Dark Knights", "race": "Empire", "type": "Cavalry", "tier": 2,
+        "hp": 67, "count": 5, "damage": [6, 10], "attackSpeed": 17, "range": 0, "meleePenalty": 0,
+        "morale": 50, "speed": 60, "cost": 180, "upkeep": 1,
+        "abilities": ["Charge 2", "Undead"],
+        "animation": { "frames": 3, "attack": 0.75, "shotHeight": 0, "shotRadius": 0, "walk": 15.5, "missileTime": 5 },
+        "sounds": { "death": "undead", "cry": "undead" }
+    },
+    {
+        "id": "ancient_raiders", "name": "Ancient Raiders", "race": "Khaganate", "type": "Cavalry", "tier": 3,
+        "hp": 75, "count": 5, "damage": [7, 12], "attackSpeed": 15, "range": 0, "meleePenalty": 0,
+        "morale": 50, "speed": 60, "cost": 180, "upkeep": 1,
+        "abilities": ["Charge 2", "Intimidation 20", "Undead"],
+        "animation": { "frames": 3, "attack": 0.75, "shotHeight": 0, "shotRadius": 0, "walk": 15.5, "missileTime": 5 },
+        "sounds": { "death": "undead", "cry": "undead" },
+        "edicts": { "cost": "UNDEAD_COST" }
+    },
+    {
+        "id": "trebuchet_westaria", "name": "Trebuchet", "race": "Westaria", "type": "Siege", "tier": 1,
+        "hp": 400, "count": 1, "damage": [15, 25], "attackSpeed": 50, "range": 200, "meleePenalty": 100,
+        "morale": 50, "speed": 20, "cost": 200, "upkeep": 2,
+        "abilities": ["Mechanism", "SplashDamage 25", "SiegeWeapon 50"],
+        "animation": { "frames": 3, "scale": 0.8, "attack": 0.2, "shotHeight": 100, "shotRadius": 0, "walk": 11, "missileTime": 10 }
+    },
+    {
+        "id": "trebuchet_khaganate", "name": "Trebuchet", "race": "Khaganate", "type": "Siege", "tier": 1,
+        "hp": 400, "count": 1, "damage": [15, 25], "attackSpeed": 50, "range": 200, "meleePenalty": 100,
+        "morale": 50, "speed": 20, "cost": 200, "upkeep": 2,
+        "abilities": ["Mechanism", "SplashDamage 25", "SiegeWeapon 50"],
+        "animation": { "frames": 3, "scale": 0.8, "attack": 0.2, "shotHeight": 100, "shotRadius": 0, "walk": 11, "missileTime": 10 }
+    },
+    {
+        "id": "trebuchet_cult", "name": "Trebuchet", "race": "Cult", "type": "Siege", "tier": 1,
+        "hp": 400, "count": 1, "damage": [15, 25], "attackSpeed": 50, "range": 200, "meleePenalty": 100,
+        "morale": 50, "speed": 20, "cost": 200, "upkeep": 2,
+        "abilities": ["Mechanism", "SplashDamage 25", "SiegeWeapon 50"],
+        "animation": { "frames": 3, "scale": 0.8, "attack": 0.2, "shotHeight": 100, "shotRadius": 0, "walk": 11, "missileTime": 10 }
+    },
+    {
+        "id": "trebuchet_empire", "name": "Trebuchet", "race": "Empire", "type": "Siege", "tier": 1,
+        "hp": 400, "count": 1, "damage": [15, 25], "attackSpeed": 50, "range": 200, "meleePenalty": 100,
+        "morale": 50, "speed": 20, "cost": 200, "upkeep": 2,
+        "abilities": ["Mechanism", "SplashDamage 25", "SiegeWeapon 50"],
+        "animation": { "frames": 3, "scale": 0.8, "attack": 0.2, "shotHeight": 100, "shotRadius": 0, "walk": 11, "missileTime": 10 }
+    },
+    {
+        "id": "poison_catapult_khaganate", "name": "Poison Catapult", "race": "Khaganate", "type": "Siege", "tier": 2,
+        "hp": 600, "count": 1, "damage": [20, 35], "attackSpeed": 50, "range": 200, "meleePenalty": 100,
+        "morale": 50, "speed": 20, "cost": 200, "upkeep": 2,
+        "abilities": ["Mechanism", "SplashDamage 25", "SiegeWeapon 50", "Poisonous 2"],
+        "animation": { "frames": 3, "scale": 0.8, "attack": 0.3, "shotHeight": 50, "shotRadius": 0, "walk": 11, "missileTime": 10 }
+    },
+    {
+        "id": "poison_catapult_empire", "name": "Poison Catapult", "race": "Empire", "type": "Siege", "tier": 2,
+        "hp": 600, "count": 1, "damage": [20, 35], "attackSpeed": 50, "range": 200, "meleePenalty": 100,
+        "morale": 50, "speed": 20, "cost": 200, "upkeep": 1,
+        "abilities": ["Mechanism", "SplashDamage 25", "SiegeWeapon 50", "Poisonous 2"],
+        "animation": { "frames": 3, "scale": 0.8, "attack": 0.3, "shotHeight": 50, "shotRadius": 0, "walk": 11, "missileTime": 10 }
+    },
+    {
+        "id": "monks", "name": "Monks", "race": "Westaria", "type": "Magic", "tier": 1,
+        "hp": 65, "count": 6, "damage": [5, 6], "attackSpeed": 15, "range": 0, "meleePenalty": 0,
+        "morale": 50, "speed": 40, "cost": 150, "upkeep": 1,
+        "abilities": ["DivinePresence 10"],
+        "animation": { "frames": 4, "attack": 0.75, "shotHeight": 0, "shotRadius": 0, "walk": 11, "missileTime": 5 },
+        "sounds": { "attack": "staff", "cry": "archers" }
+    },
+    {
+        "id": "assassins", "name": "Assassins", "race": "Khaganate", "type": "Magic", "tier": 1,
+        "hp": 120, "count": 3, "damage": [8, 16], "attackSpeed": 15, "range": 0, "meleePenalty": 0,
+        "morale": 50, "speed": 40, "cost": 150, "upkeep": 1,
+        "abilities": ["HorrificDash 5", "PoisonImmunity", "Discipline"],
+        "animation": { "frames": 6, "attack": 0.75, "shotHeight": 0, "shotRadius": 0, "walk": 11, "missileTime": 5 }
+    },
+    {
+        "id": "acolytes", "name": "Acolytes", "race": "Cult", "type": "Magic", "tier": 1,
+        "hp": 55, "count": 6, "damage": [8, 12], "attackSpeed": 25, "range": 100, "meleePenalty": 50,
+        "morale": 50, "speed": 40, "cost": 150, "upkeep": 1,
+        "abilities": ["FreezeArrow 50"],
+        "animation": { "frames": 4, "attack": 0.5, "shotHeight": 44, "shotRadius": 0, "walk": 11, "missileTime": 5 },
+        "sounds": { "attack": "staff", "shoot": "magic", "hit": "none", "cry": "archers" }
+    },
+    {
+        "id": "undying_assassins", "name": "Undying Assassins", "race": "Empire", "type": "Magic", "tier": 1,
+        "hp": 120, "count": 3, "damage": [6, 12], "attackSpeed": 15, "range": 0, "meleePenalty": 0,
+        "morale": 50, "speed": 40, "cost": 150, "upkeep": 1,
+        "abilities": ["Undead", "HorrificDash 3", "Intimidation 10"],
+        "animation": { "frames": 5, "attack": 0.75, "shotHeight": 0, "shotRadius": 0, "walk": 11, "missileTime": 5 },
+        "sounds": { "death": "undead", "cry": "undead" }
+    },
+    {
+        "id": "zealots", "name": "Zealots", "race": "Westaria", "type": "Magic", "tier": 2,
+        "hp": 75, "count": 6, "damage": [6, 9], "attackSpeed": 15, "range": 50, "meleePenalty": 0,
+        "morale": 50, "speed": 40, "cost": 150, "upkeep": 1,
+        "abilities": ["DivinePresence 10", "MartialArtists"],
+        "animation": { "frames": 4, "attack": 0.33, "shotHeight": 50, "shotRadius": 0, "walk": 11, "missileTime": 5 },
+        "sounds": { "attack": "staff", "shoot": "magic", "hit": "none", "cry": "archers" }
+    },
+    {
+        "id": "wizards", "name": "Wizards", "race": "Cult", "type": "Magic", "tier": 2,
+        "hp": 65, "count": 6, "damage": [12, 18], "attackSpeed": 25, "range": 100, "meleePenalty": 50,
+        "morale": 50, "speed": 40, "cost": 150, "upkeep": 1,
+        "abilities": ["FreezeBlast 40"],
+        "animation": { "frames": 4, "attack": 0.75, "shotHeight": 55, "shotRadius": 0, "walk": 11, "missileTime": 5 },
+        "sounds": { "attack": "staff", "shoot": "magic", "hit": "none", "cry": "archers" }
+    },
+    {
+        "id": "shades", "name": "Shades", "race": "Empire", "type": "Magic", "tier": 2,
+        "hp": 135, "count": 3, "damage": [12, 20], "attackSpeed": 15, "range": 0, "meleePenalty": 0,
+        "morale": 50, "speed": 40, "cost": 150, "upkeep": 1,
+        "abilities": ["Undead", "HorrificDash 4", "Intimidation 15"],
+        "animation": { "frames": 5, "attack": 0.75, "shotHeight": 0, "shotRadius": 0, "walk": 11, "missileTime": 5 }
+    },
+    {
+        "id": "ogre", "name": "Ogre", "race": "Bandits", "type": "Magic", "tier": 1,
+        "hp": 400, "count": 1, "damage": [8, 12], "attackSpeed": 30, "range": 0, "meleePenalty": 0,
+        "morale": 50, "speed": 30, "cost": 0, "upkeep": 0,
+        "abilities": ["SplashDamage 25"],
+        "animation": { "frames": 3, "attack": 0.75, "shotHeight": 0, "shotRadius": 0, "walk": 20, "missileTime": 5 },
+        "sounds": { "attack": "ogre", "death": "ogre", "cry": "ogre" },
+        "giant": true
+    },
+    {
+        "id": "avatar", "name": "Avatar", "race": "Westaria", "type": "Magic", "tier": 3,
+        "hp": 1000, "count": 1, "damage": [10, 15], "attackSpeed": 30, "range": 0, "meleePenalty": 0,
+        "morale": 50, "speed": 30, "cost": 0, "upkeep": 0,
+        "abilities": ["SplashDamage 25", "Undead", "SiegeWeapon 50"],
+        "animation": { "frames": 3, "attack": 0.75, "shotHeight": 0, "shotRadius": 0, "walk": 20, "missileTime": 5 },
+        "giant": true
+    },
+    {
+        "id": "wolves", "name": "Wolves", "race": "Bandits", "type": "Cavalry", "tier": 1,
+        "hp": 40, "count": 6, "damage": [4, 10], "attackSpeed": 17, "range": 0, "meleePenalty": 0,
+        "morale": 50, "speed": 60, "cost": 0, "upkeep": 0,
+        "abilities": ["Charge 2"],
+        "animation": { "attack": 0.75, "shotHeight": 0, "shotRadius": 0, "walk": 11, "missileTime": 5 }
+    },
+    {
+        "id": "brigand_warriors", "name": "Brigand Warriors", "race": "Bandits", "type": "Infantry", "tier": 1,
+        "hp": 20, "count": 9, "damage": [1, 5], "attackSpeed": 16, "range": 0, "meleePenalty": 0,
+        "morale": 50, "speed": 40, "cost": 0, "upkeep": 0,
+        "abilities": [],
+        "animation": { "attack": 0.75, "shotHeight": 0, "shotRadius": 0, "walk": 11, "missileTime": 5 }
+    },
+    {
+        "id": "brigand_archers", "name": "Brigand Archers", "race": "Bandits", "type": "Archers", "tier": 1,
+        "hp": 16, "count": 9, "damage": [4, 8], "attackSpeed": 30, "range": 100, "meleePenalty": 50,
+        "morale": 50, "speed": 40, "cost": 0, "upkeep": 0,
+        "abilities": [],
+        "animation": { "attack": 0.75, "shotHeight": 0, "shotRadius": 0, "walk": 11, "missileTime": 5 }
+    }
+]

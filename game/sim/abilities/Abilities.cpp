@@ -1,6 +1,6 @@
 #include "game/sim/abilities/Abilities.h"
 
-#include "game/framework/core/As3.h"
+#include "engine/core/As3.h"
 #include "game/sim/battle/ArmyStat.h"
 #include "game/sim/squads/MoraleStatus.h"
 #include "game/sim/units/Unit.h"
@@ -25,7 +25,6 @@ namespace takeover {
     } // namespace
 
     Abilities::Abilities(const ArmyStat& stat, const ArmyStatBonus& bonus, int ownerId) {
-        // Original: _SafeStr_2865 then _SafeStr_2863.
         x = 0;
         y = 0;
         scale = 1;
@@ -73,21 +72,18 @@ namespace takeover {
     // /----- UNIT TYPE -----/
 
     void Abilities::addFreezeEffects(EffectList& effects, int durationMs, int sourceId, int percent) {
-        effects.push_back(std::make_shared<PercentModifier>(sourceId, AbilityEffect::ATK_FREEZ, UnitParams::SPEED, percent,
+        effects.push_back(std::make_shared<PercentModifier>(sourceId, AbilityEffect::ATK_FREEZE, UnitParams::SPEED, percent,
                                                             durationMs, AbilityEffect::KIND_DAMAGE));
-        effects.push_back(std::make_shared<PercentModifier>(sourceId, AbilityEffect::ATK_FREEZ, UnitParams::ATTACK_SPEED,
+        effects.push_back(std::make_shared<PercentModifier>(sourceId, AbilityEffect::ATK_FREEZE, UnitParams::ATTACK_SPEED,
                                                             percent, durationMs, AbilityEffect::KIND_DAMAGE));
     }
 
     UnitSize Abilities::sizeOf(const ArmyStat& stat) {
         switch (stat.unitType) {
         case UnitType::Cavalry: return UnitSize::Middle;
-        case UnitType::Siege: return UnitSize::Gaint;
+        case UnitType::Siege: return UnitSize::Giant;
         default:
-            if (&stat == &ArmyStat::AVATAR || &stat == &ArmyStat::GIANTBOTS || &stat == &ArmyStat::OGRE)
-                return UnitSize::Gaint;
-
-            return UnitSize::Normal;
+            return stat.giant ? UnitSize::Giant : UnitSize::Normal;
         }
     }
 
@@ -95,7 +91,7 @@ namespace takeover {
         switch (size) {
         case UnitSize::Normal: return 1;
         case UnitSize::Middle: return 4;
-        case UnitSize::Gaint: return 15;
+        case UnitSize::Giant: return 15;
         }
 
         return 1;
@@ -149,7 +145,7 @@ namespace takeover {
                 modifier(name, parseInt(parts, 1));
             else if (name == E::FREEZE_BLAST)
                 modifier(name, parseInt(parts, 1));
-            else if (name == E::INTIMIDIATION)
+            else if (name == E::INTIMIDATION)
                 modifier(UnitParams::PRP_MORALE_BONUS_FOR_ATTACK, parseInt(parts, 1));
             else if (name == E::DISCIPLINE)
                 addProperty(std::make_shared<DisciplineEffect>(ownerId_));
@@ -212,7 +208,7 @@ namespace takeover {
     // /----- QUERIES -----/
 
     int Abilities::freezeDurationMs() const {
-        return static_cast<int>(as3::round(params_->getParamCurValue(UnitParams::PRP_FREEZE_DURATION) * 1000.0));
+        return static_cast<int>(kiln::as3::round(params_->getParamCurValue(UnitParams::PRP_FREEZE_DURATION) * 1000.0));
     }
 
     int Abilities::getDamageForFortress() const {
@@ -224,7 +220,7 @@ namespace takeover {
         if (stat_->unitType == UnitType::Cavalry)
             return 16;
 
-        if (stat_ == &ArmyStat::AVATAR || stat_ == &ArmyStat::OGRE || stat_ == &ArmyStat::GIANTBOTS)
+        if (stat_->giant)
             return 30;
 
         return 12;
@@ -285,7 +281,7 @@ namespace takeover {
             addFreezeEffects(effects, freezeDurationMs(), ownerId_, -value);
 
         const double freezeChance = params_->getParamCurValue(UnitParams::PRP_FREEZE_CHANCE) / 100.0;
-        if (freezeChance > as3::random())
+        if (freezeChance > kiln::as3::random())
             addFreezeEffects(effects, freezeDurationMs(), ownerId_);
 
         value = params_->getParamCurValue("Charge");

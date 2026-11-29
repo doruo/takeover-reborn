@@ -1,10 +1,9 @@
-// Branding.h - the IriySoft / Armor Games / A10 logos and their links
-// (original: Branding). The port always uses the Armor Games branding (the
+// Branding.h - the IriySoft / Armor Games / A10 logos and their links. The port always uses the Armor Games branding (the
 // original picked A10 when served from a10.com).
 #pragma once
 
 #include "engine/display/MovieClip.h"
-#include "game/framework/ui/MovieClipButton.h"
+#include "engine/display/MovieClipButton.h"
 
 #include <memory>
 
@@ -14,13 +13,12 @@ namespace takeover {
     public:
         // Branding links are in data/game.json (GameData::Links).
 
-        /// Original: Preloader.A10Com.
         static constexpr bool A10_COM = false;
 
         Branding(
-            engine::MovieClip* iriy, 
-            engine::MovieClip* armor, 
-            engine::MovieClip* a10com, 
+            kiln::MovieClip* iriy, 
+            kiln::MovieClip* armor, 
+            kiln::MovieClip* a10com, 
             bool preloader = false
         );
         
@@ -28,17 +26,17 @@ namespace takeover {
         void dispose();
 
     private:
-        void enableIriyLinks(engine::MovieClip* logo, bool enable); ///< _SafeStr_97
-        void enableA10Link(engine::MovieClip* logo, bool enable);   ///< _SafeStr_96
-        void onA10(engine::MouseEvent&);
-        void onTwitter(engine::MouseEvent&);
-        void onFacebook(engine::MouseEvent&);
-        void onIriySoft(engine::MouseEvent&);
-        void onArmorGames(engine::MouseEvent&);
+        void enableIriyLinks(kiln::MovieClip* logo, bool enable);
+        void enableA10Link(kiln::MovieClip* logo, bool enable);
+        void onA10(kiln::MouseEvent&);
+        void onTwitter(kiln::MouseEvent&);
+        void onFacebook(kiln::MouseEvent&);
+        void onIriySoft(kiln::MouseEvent&);
+        void onArmorGames(kiln::MouseEvent&);
 
-        std::shared_ptr<engine::MovieClip> iriy_;
-        std::shared_ptr<engine::MovieClip> a10_;
-        std::unique_ptr<MovieClipButton> armor_;
+        std::shared_ptr<kiln::MovieClip> iriy_;
+        std::shared_ptr<kiln::MovieClip> a10_;
+        std::unique_ptr<kiln::MovieClipButton> armor_;
     };
 
 } // namespace takeover

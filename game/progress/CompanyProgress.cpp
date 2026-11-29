@@ -1,7 +1,6 @@
 #include "game/progress/CompanyProgress.h"
 
 #include "game/data/LevelInfo.h"
-#include "game/framework/storage/SerializableObject.h"
 #include "game/progress/Badges.h"
 #include "game/sim/battle/Combatant.h"
 
@@ -57,11 +56,8 @@ namespace takeover {
 
     std::shared_ptr<Combatant> CompanyProgress::createPlayer(const LevelInfo& level) const {
         auto player = std::make_shared<Combatant>(std::make_shared<CombatantKey>(), info_.getRace(), edicts_.buildBonuses());
-        player->addGold(250);
-        player->addMana(100);
-
-        if (level.companyId() == CompanyInfo::WESTARIA && level.levelNum() == 1)
-            player->addGold(300);
+        player->addGold(level.startGold());
+        player->addMana(GameData::get().startMana);
 
         return player;
     }
@@ -118,72 +114,6 @@ namespace takeover {
         rows[0][0].reset();
         rows[0][1].setStartPoints(1);
         rows[0][1].reset();
-    }
-
-    void CompanyProgress::serialize(ByteArray& data) const {
-        SerializableObject object;
-        object.add("svr", SerializableObject::SHORT, static_cast<double>(SAVE_VER));
-        object.add("xp", SerializableObject::DOUBLE, static_cast<double>(xp_));
-        object.add("curlvl", SerializableObject::SHORT, static_cast<double>(currentLevel_));
-        object.add("win", SerializableObject::BOOLEAN, victoryShown_);
-        object.save(data);
-
-        for (const LevelProgress& level : levels_)
-            level.serialize(data);
-
-        serializeEdicts(data);
-    }
-
-    void CompanyProgress::deserialize(ByteArray& data) {
-        SerializableObject object;
-        object.load(data);
-        const int saveVersion = object.has("svr") ? static_cast<int>(object.getNumber("svr")) : -1;
-
-        // As the original: an unknown version stops here, leaving the rest of
-        // the stream unread.
-        if (saveVersion != SAVE_VER)
-            return;
-
-        if (object.has("xp"))
-            xp_ = static_cast<std::uint32_t>(object.getNumber("xp"));
-
-        if (object.has("curlvl"))
-            currentLevel_ = static_cast<int>(object.getNumber("curlvl"));
-
-        if (object.has("win"))
-            victoryShown_ = object.getBool("win");
-
-        for (LevelProgress& level : levels_)
-            level.deserialize(data);
-
-        deserializeEdicts(data);
-    }
-
-    void CompanyProgress::serializeEdicts(ByteArray& data) const {
-        SerializableObject object;
-        object.add("edfrm", SerializableObject::SHORT, static_cast<double>(EDICTS_FORMAT_ID));
-        ByteArray values;
-
-        for (const auto& row : edicts_.getRows())
-            for (const auto& edict : row)
-                values.writeByte(edict.curPoints);
-        object.add("vals", SerializableObject::BYTEARRAY, values);
-        object.save(data);
-    }
-
-    void CompanyProgress::deserializeEdicts(ByteArray& data) {
-        SerializableObject object;
-        object.load(data);
-        const int format = object.has("edfrm") ? static_cast<int>(object.getNumber("edfrm")) : 0;
-        if (format != EDICTS_FORMAT_ID || !object.has("vals"))
-            return;
-
-        ByteArray values = object.getBytes("vals");
-        values.setPosition(0);
-
-        for (auto& row : edicts_.getRows())
-            for (auto& edict : row)
-                edict.curPoints = values.readByte();
     }
 
 } // namespace takeover

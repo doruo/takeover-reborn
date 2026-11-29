@@ -1,8 +1,8 @@
 #include "game/gui/MissionOverScreen.h"
 
 #include "game/data/LevelInfo.h"
-#include "game/framework/Symbols.h"
-#include "game/framework/core/Format.h"
+#include "engine/assets/Symbols.h"
+#include "game/gui/Format.h"
 #include "game/progress/Profile.h"
 
 #include <algorithm>
@@ -17,11 +17,11 @@ namespace takeover {
         return values;
     }
 
-    StripeIndicator::StripeIndicator(std::string key, int value, engine::MovieClip* stripe)
+    StripeIndicator::StripeIndicator(std::string key, int value, kiln::MovieClip* stripe)
         : stripe_(sharedClip(stripe)), key_(std::move(key)), value_(value) {
         int& max = maxValues()[key_];
         max = std::max(max, value);
-        tween_ = std::make_shared<Tween>(Transition(easing::cubicOut, 0, value_, 0.5));
+        tween_ = std::make_shared<kiln::Tween>(kiln::Transition(kiln::easing::cubicOut, 0, value_, 0.5));
         stripe_->gotoAndStop(1);
     }
 
@@ -36,15 +36,15 @@ namespace takeover {
 
         tween_.reset();
         stripe_.reset();
-        UpdatableObject::customDispose();
+        kiln::UpdatableObject::customDispose();
     }
 
     void StripeIndicator::update(double timeElapsed) {
         tween_->update(timeElapsed);
         const int max = maxValues()[key_];
         stripe_->gotoAndStop(max == 0 ? 1 : static_cast<int>(std::round(stripe_->totalFrames() * tween_->value() / max)));
-        symbols::setHtmlText(*stripe_, "txtValue", std::to_string(static_cast<int>(std::round(tween_->value()))));
-        UpdatableObject::update(timeElapsed);
+        kiln::symbols::setHtmlText(*stripe_, "txtValue", std::to_string(static_cast<int>(std::round(tween_->value()))));
+        kiln::UpdatableObject::update(timeElapsed);
     }
 
     // /----- MISSION OVER SCREEN -----/
@@ -74,15 +74,15 @@ namespace takeover {
         // Obfuscated children: _-UJ messages block, _-9 victory/defeat banner,
         // _-8C statistics stripes, _-uC XP block, _-dj player panel.
         clip("mcBack")->gotoAndStop(profile_->selectedCompany().info().number() + 1);
-        symbols::setHtmlText(*image_, "_-UJ.txtResultMessage",
+        kiln::symbols::setHtmlText(*image_, "_-UJ.txtResultMessage",
                              "PLAYTIME <FONT COLOR='#00CBFF'>" + formatTime(result_->missionTime) + "</FONT>");
-        symbols::setHtmlText(*image_, "_-UJ.txtTaskMessage", "");
+        kiln::symbols::setHtmlText(*image_, "_-UJ.txtTaskMessage", "");
 
         if (result_->missionOverStatus == MissionResult::VICTORY) {
             clip("_-9")->gotoAndStop("_victory");
             clip("mcStatus")->gotoAndStop(def()->completeStatus);
             const LevelInfo level = *LevelInfo::make(profile_->selectedCompany().info().id(), result_->levelNum);
-            symbols::setHtmlText(*image_, "_-UJ.txtTaskMessage", nextMedalText(def()->completeStatus, level));
+            kiln::symbols::setHtmlText(*image_, "_-UJ.txtTaskMessage", nextMedalText(def()->completeStatus, level));
         } else {
             clip("_-9")->gotoAndStop("_defeat");
             clip("mcStatus")->setVisible(false);
@@ -92,7 +92,7 @@ namespace takeover {
         stripes_ = sharedClip(clip("_-8C"));
         clip("mcStatStripes2")->setVisible(false);
         clip("mcCPMPlace")->setVisible(false);
-        symbols::setHtmlText(*image_, "_-uC.txtField", "+" + std::to_string(static_cast<long long>(def()->xpEarned)));
+        kiln::symbols::setHtmlText(*image_, "_-uC.txtField", "+" + std::to_string(static_cast<long long>(def()->xpEarned)));
         statPanel_ = std::make_unique<PlayerStatPanel>(clip("_-dj"), *profile_);
     }
 
@@ -117,7 +117,7 @@ namespace takeover {
             addStripe(i + 1, *result_->allStats[static_cast<std::size_t>(i)]);
 
         const double scale = clip("mcStatus")->scaleX();
-        statusTween_ = std::make_shared<Tween>(Transition(easing::elasticInOut, 0, scale, 0.5), 0.5);
+        statusTween_ = std::make_shared<kiln::Tween>(kiln::Transition(kiln::easing::elasticInOut, 0, scale, 0.5), 0.5);
         applyStatusScale();
     }
 
@@ -142,18 +142,18 @@ namespace takeover {
     }
 
     void MissionOverScreen::applyStatusScale() {
-        engine::MovieClip* status = clip("mcStatus");
+        kiln::MovieClip* status = clip("mcStatus");
         status->setScaleX(statusTween_->value());
         status->setScaleY(statusTween_->value());
     }
 
     void MissionOverScreen::addStripe(int id, const MissionStats& stats) {
-        engine::MovieClip* stripe = symbols::child(*stripes_, "mcStripe" + std::to_string(id));
+        kiln::MovieClip* stripe = kiln::symbols::child(*stripes_, "mcStripe" + std::to_string(id));
         stripe->gotoAndStop(CompanyInfo::raceIconFrame(stats.getRace()));
-        symbols::child(*stripe, "mcDefeatedRibon")->setVisible(stats.get(MissionStats::STRONGHOLDS_OWNED) == 0);
+        kiln::symbols::child(*stripe, "mcDefeatedRibon")->setVisible(stats.get(MissionStats::STRONGHOLDS_OWNED) == 0);
 
         const auto add = [&](const char* key, int counter, const char* clipName) {
-            indicators_.push_back(std::make_shared<StripeIndicator>(key, stats.get(counter), symbols::child(*stripe, clipName)));
+            indicators_.push_back(std::make_shared<StripeIndicator>(key, stats.get(counter), kiln::symbols::child(*stripe, clipName)));
         };
 
         add("spellCast", MissionStats::SPELLS_CAST, "mcSpellCast");

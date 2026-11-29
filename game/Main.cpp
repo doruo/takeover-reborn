@@ -4,8 +4,8 @@
 #include "engine/platform/Application.h"
 #include "game/data/GameData.h"
 #include "game/data/LevelInfo.h"
-#include "game/framework/Symbols.h"
-#include "game/framework/core/Trash.h"
+#include "engine/assets/Symbols.h"
+#include "engine/core/Trash.h"
 #include "game/gui/BadgesRoomScreen.h"
 #include "game/gui/BattleScreen.h"
 #include "game/gui/CampaignScreens.h"
@@ -25,7 +25,7 @@ namespace takeover {
     Main::Main() = default;
 
     Main::~Main() {
-        removeEventListener(engine::Event::ENTER_FRAME, this, &Main::onEnterFrame);
+        removeEventListener(kiln::Event::ENTER_FRAME, this, &Main::onEnterFrame);
 
         if (states_)
             states_->dispose();
@@ -47,14 +47,14 @@ namespace takeover {
 
         // The sponsor logo in the corner of the screens (Armor Games branding).
         auto panel =
-            symbols::create(
+            kiln::symbols::create(
                 Branding::A10_COM ? "SmallLogoPanelA10Class" : "SmallLogoPanelClass"
             );
 
         logoButton_ =
             std::make_shared<Button>(
                 ButtonDef::make(
-                    sharedClip(symbols::child(*panel, "butLogo")), std::nullopt
+                    sharedClip(kiln::symbols::child(*panel, "butLogo")), std::nullopt
                 )
             );
 
@@ -68,7 +68,7 @@ namespace takeover {
     // /----- INIT -----/
 
     void Main::init() {
-        screens_ = std::make_shared<engine::Sprite>();
+        screens_ = std::make_shared<kiln::Sprite>();
         addChild(screens_);
 
         hintLayer_ = std::make_shared<HintLayer>();
@@ -92,25 +92,29 @@ namespace takeover {
         screens_->addChild(preloader_->image());
 
         // The preloader shows the progress of the startup rendering.
-        addEventListener(engine::Event::ENTER_FRAME, this, &Main::onLoadingFrame);
+        addEventListener(kiln::Event::ENTER_FRAME, this, &Main::onLoadingFrame);
 
         resources_->startLoadRes().addListener(this, &Main::onFinishCaching);
     }
 
-    void Main::onLoadingFrame(engine::Event&) { preloader_->setProgress(resources_->maker().getProgress()); }
+    void Main::onLoadingFrame(kiln::Event&) { preloader_->setProgress(resources_->maker().getProgress()); }
 
     void Main::onFinishCaching() {
         if (preloader_ == nullptr)
             return;
 
-        removeEventListener(engine::Event::ENTER_FRAME, this, &Main::onLoadingFrame);
-        preloader_->complete();
+        removeEventListener(kiln::Event::ENTER_FRAME, this, &Main::onLoadingFrame);
+
+        if (quickStart_)
+            start();
+        else
+            preloader_->complete();
     }
 
     // /----- SPONSOR INTRO -----/
 
     std::shared_ptr<IntroScreen> Main::playIntro(const std::string& introClass, void (Main::*then)(), const std::string& url) {
-        auto intro = IntroScreen::play(symbols::create(introClass), url);
+        auto intro = IntroScreen::play(kiln::symbols::create(introClass), url);
 
         if (then != nullptr)
             intro->signalFinish.addListener(this, then);
@@ -138,7 +142,7 @@ namespace takeover {
     void Main::start() {
         if (preloader_) {
             preloader_->dispose();
-            releaseLater(preloader_);
+            kiln::releaseLater(preloader_);
             preloader_.reset();
         }
 
@@ -149,24 +153,32 @@ namespace takeover {
         storage_->load();
 
         // Setup stage
-        engine::Stage* stage = this->stage();
+        kiln::Stage* stage = this->stage();
 
         // Setup controls
-        mouse_ = std::make_shared<MouseDevice>(stage);
-        keyboard_ = std::make_shared<KeyboardDevice>(stage);
+        mouse_ = std::make_shared<kiln::MouseDevice>(stage);
+        keyboard_ = std::make_shared<kiln::KeyboardDevice>(stage);
 
         states_ = std::make_shared<StateManager>();
-        addEventListener(engine::Event::ENTER_FRAME, this, &Main::onEnterFrame);
+        addEventListener(kiln::Event::ENTER_FRAME, this, &Main::onEnterFrame);
 
-        showGameIntro();
+        if (!quickStart_) {
+            showGameIntro();
+            return;
+        }
+
+        storage_->createProfile(0);
+        storage_->selectProfile(0);
+        profile().selectCompany(quickStart_->first);
+        startLevel(quickStart_->second);
     }
 
-    void Main::onEnterFrame(engine::Event&) {
-        emptyTrash();
+    void Main::onEnterFrame(kiln::Event&) {
+        kiln::emptyTrash();
 
         // Update controls and states
-        mouse_->update(FRAME_TIME);
-        keyboard_->update(FRAME_TIME);
+        mouse_->update();
+        keyboard_->update();
         states_->update(FRAME_TIME);
 
         // Achievement popups, one at a time.
@@ -177,14 +189,14 @@ namespace takeover {
 
         if (!badgeQueue_.empty() && !achievementPopup_) {
 
-            achievementPopup_ = symbols::create("AchievementMessageClass");
+            achievementPopup_ = kiln::symbols::create("AchievementMessageClass");
             achievementPopup_->setX(400);
             achievementPopup_->setY(500);
 
             addChild(achievementPopup_);
 
-            symbols::setHtmlText(*achievementPopup_, "message.txtName", badgeQueue_.front()->name());
-            symbols::find(*achievementPopup_, "message.icon")->gotoAndStop(static_cast<int>(badgeQueue_.front()->iconNum()));
+            kiln::symbols::setHtmlText(*achievementPopup_, "message.txtName", badgeQueue_.front()->name());
+            kiln::symbols::find(*achievementPopup_, "message.icon")->gotoAndStop(static_cast<int>(badgeQueue_.front()->iconNum()));
 
             badgeQueue_.pop_front();
         }
@@ -255,7 +267,7 @@ namespace takeover {
     // /----- LOGO -----/
 
     void Main::onLogoClick(Button*) {
-        engine::navigateToURL(
+        kiln::navigateToURL(
             Branding::A10_COM ? GameData::get().links.a10 : GameData::get().links.armorGames
         );
     }
@@ -328,16 +340,16 @@ namespace takeover {
 
     void Main::showChooseCampaign() {
         enableLogo(true);
-        auto screen = std::make_shared<ChooseCompaignScreen>(gameScreenDef());
+        auto screen = std::make_shared<ChooseCampaignScreen>(gameScreenDef());
         screen->signalButton.addListener(this, &Main::onChooseCampaignButton);
         showScreen(screen);
     }
 
     void Main::onChooseCampaignButton(int id) {
         switch (id) {
-        case ChooseCompaignScreen::BUT_QUIT: showTitle(); break;
-        case ChooseCompaignScreen::BUT_DEEDS:
-        case ChooseCompaignScreen::BUT_TALES: break;
+        case ChooseCampaignScreen::BUT_QUIT: showTitle(); break;
+        case ChooseCampaignScreen::BUT_DEEDS:
+        case ChooseCampaignScreen::BUT_TALES: break;
         default:
             profile().selectCompany(id);
             showGlobalMap();

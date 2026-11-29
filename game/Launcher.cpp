@@ -7,17 +7,33 @@
 // pause menu wins the mission. --script FILE [--fast] runs a test script
 // (see engine/platform/Application.h).
 //
+// Reproducible test runs (see tools/replay.sh)
+//     --seed N        the same random numbers on every run
+//     --level C-L     starts level L of campaign C at once (0 Westaria,
+//                     1 Khaganate, 2 Cult, levels from 0)
+//     --autoplay      the computer plays both sides
+//
+// Languages
+//     --lang CODE     shows the texts of data/lang/CODE.json (default from
+//                     data/game.json, English without)
+//     --texts FILE    writes the texts shown without a translation to FILE,
+//                     to fill in for a new language
+//
 // The asset pack is looked for in --assets, then $TAKEOVER_ASSETS, then
 // next to the executable (../share/takeover/assets for an installed game,
 // assets/ in a build tree) and finally ./assets. The data folder (the JSON
 // files of game/data/GameData.h) is looked for the same way: --data, then
 // $TAKEOVER_DATA, then next to the executable, and finally ./data.
+#include "engine/assets/Symbols.h"
+#include "engine/core/As3.h"
 #include "engine/platform/Application.h"
 #include "game/Main.h"
 #include "game/data/GameData.h"
-#include "game/framework/Symbols.h"
-#include "game/framework/core/Trash.h"
-#include "game/level/LevelVisual.h"
+#include "game/data/Language.h"
+#include "engine/assets/Library.h"
+#include "engine/core/Trash.h"
+#include "engine/raster/AnimationMaker.h"
+#include "game/level/Level.h"
 #include "game/media/MusicConst.h"
 #include "game/media/SoundConst.h"
 
@@ -33,6 +49,10 @@
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
+#include <map>
+#include <set>
+#include <string>
+#include <string_view>
 
 namespace {
 
@@ -110,6 +130,40 @@ namespace {
         return "data";
     }
 
+    /// What the SWF does not record about Take Over's symbols.
+    void setupSymbols() {
+        // Classes that extend Sprite in AS3, so they only show their first frame.
+        static const std::set<std::string, std::less<>> stillClasses = {
+            "GamePanelClass", "ResourcePanelClass", "scrPauseClass", "scrYesVsNoClass", "scrBattleClass",
+            "scrCompaignMapClass", "scrChooseCampaignClass", "scrTitleClass", "scrMissionOverClass",
+            "SmallLogoPanelA10Class", "SmallLogoPanelClass", "VersionNumClass",
+        };
+
+        kiln::symbols::setStillClasses([](std::string_view name) {
+            const bool unitIcon = name.starts_with("IconT") && name.ends_with("Class");
+            const bool level = name.starts_with("Level") && name.ends_with("Class") && !name.ends_with("InfoPanelClass");
+            return stillClasses.contains(name) || unitIcon || level;
+        });
+
+        // The stop() calls the Flash IDE compiled into some timelines, as
+        // (symbol id, 0-based frame).
+        const std::pair<std::uint16_t, int> stops[] = {
+            {5782, 105}, // IriySoftIntro
+            {2883, 216}, // ArmorGamesIntro
+            {1658, 148}, // ATenSplashScreenClass
+            {1657, 148}, // A10 splash screen
+            {5151, 8},   // IriySoftIntro leaves
+            {4438, 52},  // IriySoftIntro logo
+            {3002, 0},   // progress bar
+            {4682, 114}, // intro bandit shadow 2
+            {3834, 74},  // intro bandit shadow
+            {6584, 58},  // intro horse shadow
+        };
+
+        for (const auto& [spriteId, frameIndex] : stops)
+            kiln::MovieClip::registerSymbolScript(spriteId, frameIndex, [](kiln::MovieClip& clip) { clip.stop(); });
+    }
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -120,12 +174,15 @@ int main(int argc, char** argv) {
 #endif
     const char* assets = nullptr;
     const char* data = nullptr;
+    const char* lang = nullptr;
+    const char* texts = nullptr;
     const char* script = nullptr;
 
     bool fast = false;
     bool fullscreen = false;
     int scale = 1;
-
+    int campaign = -1;
+    int level = -1;
 
     for (int i = 1; i < argc; ++i) {
         if (std::strcmp(argv[i], "--assets") == 0 && i + 1 < argc)
@@ -141,9 +198,23 @@ int main(int argc, char** argv) {
         else if (std::strcmp(argv[i], "--fast") == 0)
             fast = true;
         else if (std::strcmp(argv[i], "--cheat") == 0)
-            takeover::LevelVisual::mode.add(takeover::LevelVisual::ST_CHEAT_MODE);
+            takeover::Level::mode.add(takeover::Level::ST_CHEAT_MODE);
+        else if (std::strcmp(argv[i], "--seed") == 0 && i + 1 < argc) {
+            kiln::as3::setRandomSeed(static_cast<std::uint32_t>(std::strtoul(argv[++i], nullptr, 10)));
+            kiln::AnimationMaker::timeLimited = false;
+        }
+        else if (std::strcmp(argv[i], "--level") == 0 && i + 1 < argc)
+            std::sscanf(argv[++i], "%d-%d", &campaign, &level);
+        else if (std::strcmp(argv[i], "--lang") == 0 && i + 1 < argc)
+            lang = argv[++i];
+        else if (std::strcmp(argv[i], "--texts") == 0 && i + 1 < argc)
+            texts = argv[++i];
+        else if (std::strcmp(argv[i], "--autoplay") == 0)
+            takeover::LevelAi::autoplay = true;
         else if (std::strcmp(argv[i], "--help") == 0 || std::strcmp(argv[i], "-h") == 0) {
             std::printf("usage: takeover [--assets DIR] [--data DIR] [--fullscreen] [--scale N] [--cheat]\n"
+                        "                [--script FILE] [--fast] [--seed N] [--level C-L] [--autoplay]\n"
+                        "                [--lang CODE] [--texts FILE]\n"
                         "  F11 or Alt+Enter toggles fullscreen.\n");
             return 0;
         }
@@ -161,10 +232,23 @@ int main(int argc, char** argv) {
         }
 
         // Loads data from JSON.
-        takeover::GameData::load(findData(data));
+        const std::filesystem::path dataDir = findData(data);
+        takeover::GameData::load(dataDir);
         takeover::GameData gameData = takeover::GameData::get();
 
-        engine::Application app(
+        // The player's language, and the texts still to translate.
+        const std::string language = lang ? lang : gameData.game.language;
+
+        if (!language.empty() && language != "en")
+            takeover::language::load(dataDir / "lang" / (language + ".json"));
+
+        if (texts)
+            takeover::language::collectMissing(texts);
+
+        if ((!language.empty() && language != "en") || texts)
+            kiln::Library::translate = takeover::language::translate;
+
+        kiln::Application app(
     {
                 .assets = assetDir,
                 .title = gameData.game.title,
@@ -174,10 +258,23 @@ int main(int argc, char** argv) {
                 .fast = fast
             });
 
-        takeover::symbols::registerSymbolScripts();
+        // The fonts of the game, then the language's own.
+        std::map<std::string, std::string> fonts = gameData.game.fonts;
+
+        for (const auto& [font, file] : takeover::language::fonts())
+            fonts[font] = file;
+
+        for (const auto& [font, file] : fonts)
+            app.library().replaceFont(font, dataDir / file);
+
+        setupSymbols();
 
         auto game = std::make_shared<takeover::Main>();
         app.stage().addChild(game);
+
+        if (campaign >= 0 && level >= 0)
+            game->quickStart(campaign, level);
+
         game->init();
         
         const int code = app.run();
@@ -188,7 +285,8 @@ int main(int argc, char** argv) {
         takeover::SoundConst::instance().manager().dispose();
         app.stage().removeChild(game.get());
         game.reset();
-        takeover::emptyTrash();
+        kiln::emptyTrash();
+        takeover::language::writeMissing();
 
         return code;
     } catch (const std::exception& e) {

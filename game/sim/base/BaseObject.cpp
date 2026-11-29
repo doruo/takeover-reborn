@@ -1,6 +1,6 @@
 #include "game/sim/base/BaseObject.h"
 
-#include "game/framework/core/Trash.h"
+#include "engine/core/Trash.h"
 
 #include <vector>
 
@@ -57,7 +57,7 @@ namespace takeover {
         if (listener == nullptr)
             return false;
 
-        // When the listener is disposed, it tells us (original: _SafeStr_881).
+        // When the listener is disposed, it tells us.
         // Its entries are also skipped by dispatchEvent once it is gone.
         listener->addListenerEntry(EVENT_DISPOSED, id_, [this, listenerId](int, BaseObject*, const std::any&) {
             for (auto& [type, handlers] : listeners_)
@@ -131,7 +131,7 @@ namespace takeover {
         // Keep ourselves alive while listeners react to our death, and until
         // the next frame (see Disposable::dispose).
         std::shared_ptr<BaseObject> self = weak_from_this().lock();
-        releaseLater(self);
+        kiln::releaseLater(self);
         dispatchEvent(EVENT_DISPOSED);
         customDispose();
         listeners_.clear();

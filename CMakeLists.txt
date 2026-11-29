@@ -14,40 +14,19 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE RelWithDebInfo CACHE STRING "Build type" FORCE)
 endif()
 
-option(TAKEOVER_BUILD_TOOLS "Build the SWF inspection / asset conversion tools" ON)
-option(TAKEOVER_BUILD_TESTS "Build unit tests" ON)
 option(TAKEOVER_BUILD_GAME "Build the game executable (needs SDL3 and OpenGL)" ON)
 
-# One interface target carries the warning policy so every target opts in the
-# same way (target_link_libraries(x PRIVATE takeover::warnings)).
-add_library(takeover_warnings INTERFACE)
-add_library(takeover::warnings ALIAS takeover_warnings)
-if(MSVC)
-    target_compile_options(takeover_warnings INTERFACE /W4 /permissive-)
-else()
-    target_compile_options(takeover_warnings INTERFACE -Wall -Wextra -Wpedantic -Wshadow -Wconversion
-        -Wno-sign-conversion)
+# Kiln, the engine and the SWF tools (assetpack makes the asset pack), is a
+# git submodule.
+if(NOT EXISTS ${PROJECT_SOURCE_DIR}/kiln/CMakeLists.txt)
+    message(FATAL_ERROR "Kiln is missing. Run ./install-deps.sh, or git submodule update --init.")
 endif()
 
-find_package(ZLIB REQUIRED)
-
-add_subdirectory(third_party)
-add_subdirectory(libs/swf)
-add_subdirectory(libs/vector)
+set(KILN_BUILD_ENGINE ${TAKEOVER_BUILD_GAME})
+add_subdirectory(kiln)
 
 if(TAKEOVER_BUILD_GAME)
-    include(cmake/Dependencies.cmake)
-    add_subdirectory(engine)
     add_subdirectory(game)
-    if(TAKEOVER_BUILD_TOOLS)
-        add_subdirectory(tools/clipview)
-    endif()
-endif()
-
-if(TAKEOVER_BUILD_TOOLS)
-    add_subdirectory(tools/swfdump)
-    add_subdirectory(tools/shaperender)
-    add_subdirectory(tools/assetpack)
 endif()
 
 # --- Release archive: cpack -G TGZ (see tools/package.sh) ----------------------

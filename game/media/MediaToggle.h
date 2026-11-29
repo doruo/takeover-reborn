@@ -4,7 +4,7 @@
 #pragma once
 
 #include "engine/display/MovieClip.h"
-#include "game/framework/audio/SoundManager.h"
+#include "engine/audio/SoundManager.h"
 
 #include <memory>
 #include <string>
@@ -16,22 +16,22 @@ namespace takeover {
         MediaToggle(std::string onButtonName, std::string offButtonName);
         virtual ~MediaToggle() = default;
 
-        [[nodiscard]] SoundManager& manager() { return *manager_; }
+        [[nodiscard]] kiln::SoundManager& manager() { return *manager_; }
 
         [[nodiscard]] bool enabled() const;
         void setEnabled(bool enable);
 
-        /// Binds / unbinds a switch clip (original: _SafeStr_1090 / _SafeStr_1091).
-        void attachSwitch(engine::MovieClip* target);
-        void detachSwitch(engine::MovieClip* target);
+        /// Binds / unbinds a switch clip.
+        void attachSwitch(kiln::MovieClip* target);
+        void detachSwitch(kiln::MovieClip* target);
 
     private:
-        void onMouseClick(engine::MouseEvent& event);
+        void onMouseClick(kiln::MouseEvent& event);
 
         /// Muting sets the volume to a tiny value instead of 0, as the original.
         static constexpr double kMinVolume = 1e-7;
-        std::shared_ptr<SoundManager> manager_;
-        std::weak_ptr<engine::DisplayObject> switch_;
+        std::shared_ptr<kiln::SoundManager> manager_;
+        std::weak_ptr<kiln::DisplayObject> switch_;
         std::string onButtonName_, offButtonName_;
     };
 

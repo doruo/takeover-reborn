@@ -1,9 +1,9 @@
 #include "game/hud/GamePanel.h"
 
-#include "game/framework/Symbols.h"
-#include "game/framework/core/As3.h"
-#include "game/framework/core/Format.h"
-#include "game/framework/ui/HintWindow.h"
+#include "engine/assets/Symbols.h"
+#include "engine/core/As3.h"
+#include "game/gui/Format.h"
+#include "game/gui/HintWindow.h"
 #include "game/level/Level.h"
 #include "game/sim/battle/Combatant.h"
 #include "game/sim/spells/SpellInfo.h"
@@ -25,8 +25,8 @@ namespace takeover {
         constexpr int HINT_SUPPLY = 2;
         constexpr int HINT_MANA = 3;
 
-        std::shared_ptr<engine::MovieClip> shared(engine::DisplayObject* object) {
-            return object ? std::dynamic_pointer_cast<engine::MovieClip>(object->shared_from_this()) : nullptr;
+        std::shared_ptr<kiln::MovieClip> shared(kiln::DisplayObject* object) {
+            return object ? std::dynamic_pointer_cast<kiln::MovieClip>(object->shared_from_this()) : nullptr;
         }
 
     } // namespace
@@ -35,7 +35,7 @@ namespace takeover {
 
     USpellButton::USpellButton(ButtonDef def) {
         init(std::move(def));
-        iconBack_ = symbols::child(*image(), "mcIconBack");
+        iconBack_ = kiln::symbols::child(*image(), "mcIconBack");
         setReadOnly(false);
     }
 
@@ -47,7 +47,7 @@ namespace takeover {
             setReadOnly(false);
         }
 
-        iconBack_->gotoAndStop(static_cast<int>(as3::round(iconBack_->totalFrames() * factor)) + 1);
+        iconBack_->gotoAndStop(static_cast<int>(kiln::as3::round(iconBack_->totalFrames() * factor)) + 1);
     }
 
     // /----- GAME PANEL -----/
@@ -59,10 +59,10 @@ namespace takeover {
 
     void GamePanel::fillSpellHint(const Spell& spell, HintWindow2& hint) {
         std::string text = "<br><br>";
-        symbols::setHtmlText(*hint.image(), "_-7O", spell.name); // the hint title (_SafeStr_3040)
+        kiln::symbols::setHtmlText(*hint.image(), "_-7O", spell.name); // the hint title
 
         switch (spell.type) {
-        case SpellInfo::TYPE_BANNER: text += "<FONT COLOR='#999999'>BANNER - " + as3::toString(spell.time) + " sec.</FONT>"; break;
+        case SpellInfo::TYPE_BANNER: text += "<FONT COLOR='#999999'>BANNER - " + kiln::as3::toString(spell.time) + " sec.</FONT>"; break;
         case SpellInfo::TYPE_SPELL: text += "<FONT COLOR='#999999'>SPELL</FONT>"; break;
         case SpellInfo::TYPE_ULTIMATE: text += "<FONT COLOR='#999999'>ULTIMATE POWER</FONT>"; break;
         }
@@ -86,14 +86,14 @@ namespace takeover {
         signalMenuButton.dispose();
         signalUltimate.dispose();
         destroyPanel();
-        UpdatableObject::customDispose();
+        kiln::UpdatableObject::customDispose();
     }
 
     void GamePanel::update(double timeElapsed) {
-        UpdatableObject::update(timeElapsed);
-        symbols::setHtmlText(*panel_, "_-aN.txtTime", format::time(lifetime(), false, true, true, false));
+        kiln::UpdatableObject::update(timeElapsed);
+        kiln::symbols::setHtmlText(*panel_, "_-aN.txtTime", format::time(lifetime(), false, true, true, false));
         const char* rank = lifetime() <= GOLD_TIME ? "PERFECT" : lifetime() <= SILVER_TIME ? "GREAT" : "GOOD";
-        symbols::setHtmlText(*panel_, "mcRank.txtRank", rank);
+        kiln::symbols::setHtmlText(*panel_, "mcRank.txtRank", rank);
     }
 
     bool GamePanel::process(double, bool locked) {
@@ -141,12 +141,12 @@ namespace takeover {
 
     void GamePanel::createPanel() {
         const int frameColor = level_->playerRaceIndex();
-        panel_ = symbols::create("GamePanelClass");
+        panel_ = kiln::symbols::create("GamePanelClass");
         menuButtons_ = std::make_shared<ButtonSet>();
-        menuButtons_->addButton(makeButton(symbols::child(*panel_, "_-m"), BUT_MENU));
-        menuButtons_->addButton(makeButton(symbols::child(*panel_, "_-oj"), BUT_FAST));
-        menuButtons_->addButton(makeButton(symbols::child(*panel_, "_-cP"), BUT_FAST_ON));
-        menuButtons_->addButton(makeButton(symbols::child(*panel_, "_-cX"), BUT_HELP));
+        menuButtons_->addButton(makeButton(kiln::symbols::child(*panel_, "_-m"), BUT_MENU));
+        menuButtons_->addButton(makeButton(kiln::symbols::child(*panel_, "_-oj"), BUT_FAST));
+        menuButtons_->addButton(makeButton(kiln::symbols::child(*panel_, "_-cP"), BUT_FAST_ON));
+        menuButtons_->addButton(makeButton(kiln::symbols::child(*panel_, "_-cX"), BUT_HELP));
         menuButtons_->signalRollOver.addListener(this, &GamePanel::onMenuOver);
         menuButtons_->signalRollOut.addListener(this, &GamePanel::onButtonOut);
         menuButtons_->signalClick.addListener(this, &GamePanel::onMenuClick);
@@ -164,7 +164,7 @@ namespace takeover {
         spellButtons_->signalRollOut.addListener(this, &GamePanel::onButtonOut);
         pendingSpellButton_ = -1;
 
-        ultimateButton_ = std::make_shared<USpellButton>(ButtonDef::make(shared(symbols::child(*panel_, "butSpell")), std::nullopt, BUT_USPELL));
+        ultimateButton_ = std::make_shared<USpellButton>(ButtonDef::make(shared(kiln::symbols::child(*panel_, "butSpell")), std::nullopt, BUT_USPELL));
         ultimateButton_->signalRollOver.addListener(this, &GamePanel::onSpellOver);
         ultimateButton_->signalRollOut.addListener(this, &GamePanel::onButtonOut);
         ultimateButton_->signalClick.addListener(this, &GamePanel::onUltimateClick);
@@ -175,9 +175,9 @@ namespace takeover {
         centerX_ = static_cast<int>(spellButtons_->getButton(2)->image()->x());
         buttonSpacing_ = centerX_ - static_cast<int>(spellButtons_->getButton(1)->image()->x());
 
-        if (auto* back = symbols::child(*panel_, "mcBack")) {
+        if (auto* back = kiln::symbols::child(*panel_, "mcBack")) {
             for (const char* name : {"mcGoldPanel", "mcHousePanel", "mcManaPanel"})
-                if (auto* part = symbols::child(*back, name))
+                if (auto* part = kiln::symbols::child(*back, name))
                     part->gotoAndStop(frameColor);
             SquadIcon::rasterizeContents(*back);
         }
@@ -208,23 +208,23 @@ namespace takeover {
         level_ = nullptr;
     }
 
-    std::shared_ptr<Button> GamePanel::makeButton(engine::MovieClip* movie, int id) {
+    std::shared_ptr<Button> GamePanel::makeButton(kiln::MovieClip* movie, int id) {
         return std::make_shared<Button>(ButtonDef::make(shared(movie), std::nullopt, id));
     }
 
     std::shared_ptr<SwitchButton> GamePanel::makeSpellButton(int id) {
         const Spell spell = spellOf(id);
-        engine::MovieClip* off = symbols::child(*panel_, "butAction" + std::to_string(id));
-        engine::MovieClip* on = symbols::child(*panel_, "butActionSel" + std::to_string(id));
-        for (engine::MovieClip* clip : {off, on}) {
-            if (auto* icons = symbols::child(*clip, "mcIconSet"))
+        kiln::MovieClip* off = kiln::symbols::child(*panel_, "butAction" + std::to_string(id));
+        kiln::MovieClip* on = kiln::symbols::child(*panel_, "butActionSel" + std::to_string(id));
+        for (kiln::MovieClip* clip : {off, on}) {
+            if (auto* icons = kiln::symbols::child(*clip, "mcIconSet"))
                 icons->gotoAndStop(spell.id + 1);
 
             if (id < BUT_COUNT) {
-                if (auto* key = symbols::find<engine::TextField>(*clip, "mcKey.txtKey"))
+                if (auto* key = kiln::symbols::find<kiln::TextField>(*clip, "mcKey.txtKey"))
                     key->setText(std::to_string(id + 1));
 
-                if (auto* mana = symbols::find<engine::TextField>(*clip, "mcMana.txtMana"))
+                if (auto* mana = kiln::symbols::find<kiln::TextField>(*clip, "mcMana.txtMana"))
                     mana->setText(std::to_string(spell.cost));
             }
         }
@@ -289,7 +289,7 @@ namespace takeover {
         }
 
         level_->hintLayer().getHintWindow(level_->hintBottomId())->setText(text);
-        const engine::Point p = button->image()->localToGlobal({0, 0});
+        const kiln::Point p = button->image()->localToGlobal({0, 0});
         level_->hintLayer().showHintAtRect({p.x - 18, p.y - 18, 36, 36}, level_->hintBottomId());
     }
 
@@ -313,8 +313,8 @@ namespace takeover {
     }
 
     void GamePanel::swapSpeedButtons() {
-        auto* fastOn = symbols::child(*panel_, "_-cP");
-        auto* fast = symbols::child(*panel_, "_-oj");
+        auto* fastOn = kiln::symbols::child(*panel_, "_-cP");
+        auto* fast = kiln::symbols::child(*panel_, "_-oj");
         const double y = fastOn->y();
         fastOn->setY(fast->y());
         fast->setY(y);
@@ -323,16 +323,16 @@ namespace takeover {
     Spell GamePanel::spellOf(int buttonId) const { return Spell(*level_->playerSpell(buttonId), &level_->player().bonuses); }
 
     void GamePanel::showResources(const IResourceSource& source) {
-        engine::MovieClip* panel = symbols::child(*panel_, "_-CV");
-        symbols::setHtmlText(*panel, "txtGold",
+        kiln::MovieClip* panel = kiln::symbols::child(*panel_, "_-CV");
+        kiln::symbols::setHtmlText(*panel, "txtGold",
                              std::to_string(source.getGold()) + "<FONT COLOR='#9D7004'/> (+" + std::to_string(source.getGoldSpeed()) + ")</FONT>");
         const bool supplyOk = source.getArmyPower() < source.getSupplyPower();
-        symbols::setHtmlText(*panel, "txtUpkeep",
+        kiln::symbols::setHtmlText(*panel, "txtUpkeep",
                              std::string(supplyOk ? "<FONT COLOR='#99FF00'/>" : "<FONT COLOR='#FF0000'/>") +
                                  std::to_string(source.getArmyPower()) + "</FONT>/<FONT COLOR='#02D202'/>" +
                                  std::to_string(source.getSupplyPower()) + "</FONT>");
-        symbols::setHtmlText(*panel, "_-jL", "-" + std::to_string(source.getGoldForSupply()));
-        symbols::setHtmlText(*panel, "txtMana",
+        kiln::symbols::setHtmlText(*panel, "_-jL", "-" + std::to_string(source.getGoldForSupply()));
+        kiln::symbols::setHtmlText(*panel, "txtMana",
                              std::to_string(source.getMana()) + "<FONT COLOR='#009999'/> (+" + std::to_string(source.getManaSpeed()) + ")</FONT>");
         for (int i = 0; i < BUT_COUNT; ++i) {
             Button* button = spellButtons_->getButton(i);
@@ -345,47 +345,47 @@ namespace takeover {
     // /----- RESOURCE TOOLTIPS -----/
 
     void GamePanel::listenResourceHints() {
-        engine::MovieClip* panel = symbols::child(*panel_, "_-CV");
-        panel->addEventListener(engine::MouseEvent::MOUSE_OVER, this, &GamePanel::onResourceOver);
-        panel->addEventListener(engine::MouseEvent::MOUSE_OUT, this, &GamePanel::onResourceOut);
+        kiln::MovieClip* panel = kiln::symbols::child(*panel_, "_-CV");
+        panel->addEventListener(kiln::MouseEvent::MOUSE_OVER, this, &GamePanel::onResourceOver);
+        panel->addEventListener(kiln::MouseEvent::MOUSE_OUT, this, &GamePanel::onResourceOut);
 
         for (const char* name : {"_-uq", "_-YN", "_-Av"})
-            if (auto* glow = symbols::child<engine::DisplayObject>(*panel, name))
+            if (auto* glow = kiln::symbols::child<kiln::DisplayObject>(*panel, name))
                 glow->setAlpha(0);
     }
 
     void GamePanel::unlistenResourceHints() {
-        engine::MovieClip* panel = symbols::child(*panel_, "_-CV");
+        kiln::MovieClip* panel = kiln::symbols::child(*panel_, "_-CV");
         if (panel == nullptr)
             return;
 
-        panel->removeEventListener(engine::MouseEvent::MOUSE_OVER, this, &GamePanel::onResourceOver);
-        panel->removeEventListener(engine::MouseEvent::MOUSE_OUT, this, &GamePanel::onResourceOut);
+        panel->removeEventListener(kiln::MouseEvent::MOUSE_OVER, this, &GamePanel::onResourceOver);
+        panel->removeEventListener(kiln::MouseEvent::MOUSE_OUT, this, &GamePanel::onResourceOut);
 
         for (const char* name : {"_-uq", "_-YN", "_-Av"}) {
-            auto* glow = symbols::child<engine::DisplayObject>(*panel, name);
+            auto* glow = kiln::symbols::child<kiln::DisplayObject>(*panel, name);
             fadeIn(glow, false);
             fadeOut(glow, false);
         }
     }
 
-    int GamePanel::hintTypeOf(engine::DisplayObject* object) const {
-        engine::MovieClip* panel = symbols::child(*panel_, "_-CV");
-        if (object == symbols::child<engine::DisplayObject>(*panel, "_-uq"))
+    int GamePanel::hintTypeOf(kiln::DisplayObject* object) const {
+        kiln::MovieClip* panel = kiln::symbols::child(*panel_, "_-CV");
+        if (object == kiln::symbols::child<kiln::DisplayObject>(*panel, "_-uq"))
             return HINT_GOLD;
 
-        if (object == symbols::child<engine::DisplayObject>(*panel, "_-YN"))
+        if (object == kiln::symbols::child<kiln::DisplayObject>(*panel, "_-YN"))
             return HINT_SUPPLY;
 
-        if (object == symbols::child<engine::DisplayObject>(*panel, "_-Av"))
+        if (object == kiln::symbols::child<kiln::DisplayObject>(*panel, "_-Av"))
             return HINT_MANA;
 
         return HINT_NONE;
     }
 
-    void GamePanel::onResourceOver(engine::MouseEvent& event) {
+    void GamePanel::onResourceOver(kiln::MouseEvent& event) {
         HintWindow2* window = level_->hintLayer().getHintWindow(level_->hintOverPanelId());
-        auto* target = dynamic_cast<engine::DisplayObject*>(event.target());
+        auto* target = dynamic_cast<kiln::DisplayObject*>(event.target());
         const Combatant& player = level_->player();
         std::string text;
 
@@ -419,8 +419,8 @@ namespace takeover {
         level_->hintLayer().showHintWindowAtRect(Level::hintRect(), window);
     }
 
-    void GamePanel::onResourceOut(engine::MouseEvent& event) {
-        auto* target = dynamic_cast<engine::DisplayObject*>(event.target());
+    void GamePanel::onResourceOut(kiln::MouseEvent& event) {
+        auto* target = dynamic_cast<kiln::DisplayObject*>(event.target());
         if (hintTypeOf(target) != HINT_NONE) {
             level_->hintLayer().hideHint();
             fadeIn(target, false);
@@ -428,42 +428,42 @@ namespace takeover {
         }
     }
 
-    void GamePanel::fadeIn(engine::DisplayObject* hint, bool enable) {
+    void GamePanel::fadeIn(kiln::DisplayObject* hint, bool enable) {
         if (hint == nullptr)
             return;
 
         if (enable) {
             hint->setAlpha(std::max(0.1, hint->alpha()));
-            hint->addEventListener(engine::Event::ENTER_FRAME, this, &GamePanel::onFadeIn);
+            hint->addEventListener(kiln::Event::ENTER_FRAME, this, &GamePanel::onFadeIn);
         } else {
-            hint->removeEventListener(engine::Event::ENTER_FRAME, this, &GamePanel::onFadeIn);
+            hint->removeEventListener(kiln::Event::ENTER_FRAME, this, &GamePanel::onFadeIn);
         }
     }
 
-    void GamePanel::fadeOut(engine::DisplayObject* hint, bool enable) {
+    void GamePanel::fadeOut(kiln::DisplayObject* hint, bool enable) {
         if (hint == nullptr)
             return;
 
         if (enable)
-            hint->addEventListener(engine::Event::ENTER_FRAME, this, &GamePanel::onFadeOut);
+            hint->addEventListener(kiln::Event::ENTER_FRAME, this, &GamePanel::onFadeOut);
         else
-            hint->removeEventListener(engine::Event::ENTER_FRAME, this, &GamePanel::onFadeOut);
+            hint->removeEventListener(kiln::Event::ENTER_FRAME, this, &GamePanel::onFadeOut);
     }
 
-    void GamePanel::onFadeIn(engine::Event& event) {
-        auto* clip = dynamic_cast<engine::DisplayObject*>(event.target());
+    void GamePanel::onFadeIn(kiln::Event& event) {
+        auto* clip = dynamic_cast<kiln::DisplayObject*>(event.target());
         clip->setAlpha(std::min(1.0, clip->alpha() * 1.3));
 
         if (clip->alpha() == 1)
-            clip->removeEventListener(engine::Event::ENTER_FRAME, this, &GamePanel::onFadeIn);
+            clip->removeEventListener(kiln::Event::ENTER_FRAME, this, &GamePanel::onFadeIn);
     }
 
-    void GamePanel::onFadeOut(engine::Event& event) {
-        auto* clip = dynamic_cast<engine::DisplayObject*>(event.target());
+    void GamePanel::onFadeOut(kiln::Event& event) {
+        auto* clip = dynamic_cast<kiln::DisplayObject*>(event.target());
         clip->setAlpha(std::max(0.0, clip->alpha() / 1.3));
 
         if (clip->alpha() == 0)
-            clip->removeEventListener(engine::Event::ENTER_FRAME, this, &GamePanel::onFadeOut);
+            clip->removeEventListener(kiln::Event::ENTER_FRAME, this, &GamePanel::onFadeOut);
     }
 
 } // namespace takeover

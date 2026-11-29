@@ -1,128 +1,93 @@
-// ArmyStat.h - the statistics of a kind of squad (original: battle/_SafeStr_998).
+// ArmyStat.h - the statistics of a kind of squad, read from data/units.json.
 //
-// One static instance per unit kind: race, tier, hit points, damage,
-// abilities... They are registered in a table indexed by race, unit type
-// and tier, which is how a combatant finds "its" archers of tier 2.
+// Every kind is registered in a table indexed by race, unit type and tier,
+// which is how a combatant finds "its" archers of tier 2. Code that needs a
+// precise kind asks for it by id, ArmyStat::get("ogre").
 #pragma once
 
 #include "game/sim/battle/Race.h"
 
+#include <array>
+#include <deque>
 #include <memory>
 #include <string>
+#include <string_view>
+
+namespace kiln {
+    class INameModifier;
+}
 
 namespace takeover {
 
-    class INameModifier;
 
     class ArmyStat {
     public:
-        ArmyStat(
-            std::string name,
-            int hp,
-            Race side,
-            int unitsCount,
-            int dmgMin,
-            int dmgMax,
-            int attackSpeed,
-            int range,
-            int meleePenalty,
-            int morale,
-            int speed,
-            int cost,
-            int
-            upkeep,
-            std::string abilities,
-            int techLevel,
-            UnitType unitType,
-            double attackAnimFactor,
-            int distAttackStartHeight,
-            int radAfterShowBullet,
-            double baseSpeedAnimWalk,
-            double missileTime
-        );
+        /// The sound names of SoundConst, one per event.
+        struct Sounds {
+            std::string attack, shoot, hit, death, send, cry;
+        };
 
+        std::string id;
         std::string name;
-        int hp;
-        Race side;
-        int unitsCount;
-        int dmgMin;
-        int dmgMax;
-        int attackSpeed;
-        int range;        ///< 0 for melee squads.
-        int meleePenalty;
-        int morale;
-        int speed;
-        int cost;
-        int upkeep;       ///< Supply used.
-        std::string abilities; ///< "Charge 2;Undead": name and optional parameter, ';'-separated.
-        int techLevel;    ///< Tier 1..3.
-        UnitType unitType;
-        double attackAnimFactor;  ///< Original: _SafeStr_2189, scales the attack animation speed.
-        int distAttackStartHeight;
-        int radAfterShowBullet;
-        double baseSpeedAnimWalk;
-        double missileTime;       ///< Missile flight time in tenths of a second (original: _SafeStr_2672).
+        Race side = Race::Westaria;
+        UnitType unitType = UnitType::Infantry;
+        int techLevel = 1;        ///< Tier 1..3.
+        int hp = 0;
+        int unitsCount = 0;
+        int dmgMin = 0;
+        int dmgMax = 0;
+        int attackSpeed = 0;
+        int range = 0;            ///< 0 for melee squads.
+        int meleePenalty = 0;
+        int morale = 0;
+        int speed = 0;
+        int cost = 0;
+        int upkeep = 0;           ///< Supply used.
+        std::string abilities;    ///< Names with an optional value, separated by semicolons ("Charge 2;Undead").
+        bool giant = false;       ///< Large body, longer melee reach.
 
-        /// Animation naming rules set by XMLData for special squads (original: _SafeStr_1286).
-        std::shared_ptr<INameModifier> animModifier;
+        // Edicts that only change this kind (Bonus indexes, -1 for none).
+        int costEdict = -1;
+        int extraUnitsEdict = -1;
+        int regenerationEdict = -1;
 
-        // The 47 unit kinds (original static names in comments).
-        static ArmyStat GUARDS;                 // _SafeStr_2686
-        static ArmyStat WARRIORS;               // _SafeStr_2692
-        static ArmyStat REBELS;                 // _SafeStr_2689
-        static ArmyStat UNDYING_WARRIORS;       // _SafeStr_1914
-        static ArmyStat SWORDSMEN;              // _SafeStr_2691
-        static ArmyStat IMMORTALS;              // _SafeStr_1911
-        static ArmyStat MYRMIDONS;              // _SafeStr_2682
-        static ArmyStat ZOMBIE_WARRIORS;        // _SafeStr_1908
-        static ArmyStat LEGIONARIES;            // _SafeStr_2687
-        static ArmyStat ARCHERS;                // _SafeStr_1407
-        static ArmyStat HUNTERS;                // _SafeStr_1935
-        static ArmyStat GUNSMITHS;              // _SafeStr_795
-        static ArmyStat UNDYING_ARCHERS;        // _SafeStr_1918
-        static ArmyStat CROSSBOWMEN;            // _SafeStr_1932
-        static ArmyStat SERPENT_ARCHERS;        // _SafeStr_1921
-        static ArmyStat GUNBOTS;                // _SafeStr_1902
-        static ArmyStat SKELETON_ARCHERS;       // _SafeStr_1916
-        static ArmyStat GIANTBOTS;              // _SafeStr_1903
-        static ArmyStat KNIGHTS;                // _SafeStr_2684
-        static ArmyStat NOMADS;                 // _SafeStr_2694
-        static ArmyStat LANCERS;                // _SafeStr_2690
-        static ArmyStat UNDYING_HORSEMEN;       // _SafeStr_1919
-        static ArmyStat CHAMPIONS;              // _SafeStr_2697
-        static ArmyStat RAIDERS;                // _SafeStr_2696
-        static ArmyStat DRAGON_LANCERS;         // _SafeStr_1917
-        static ArmyStat DARK_KNIGHTS;           // _SafeStr_1915
-        static ArmyStat ANCIENT_RAIDERS;        // _SafeStr_1909
-        static ArmyStat TREBUCHET_T1_W;
-        static ArmyStat TREBUCHET_T1_D;
-        static ArmyStat TREBUCHET_T1_B;
-        static ArmyStat TREBUCHET_T1_E;
-        static ArmyStat POISON_CATAPULT_T2_D;
-        static ArmyStat POISON_CATAPULT_T2_E;
-        static ArmyStat MONKS;                  // _SafeStr_1913
-        static ArmyStat ASSASSINS;              // _SafeStr_2685
-        static ArmyStat ACOLYTES;               // _SafeStr_1904
-        static ArmyStat UNDYING_ASSASSINS;      // _SafeStr_1910
-        static ArmyStat ZEALOTS;                // _SafeStr_1906
-        static ArmyStat WIZARDS;                // _SafeStr_1905
-        static ArmyStat SHADES;                 // _SafeStr_2688
-        static ArmyStat OGRE;                   // _SafeStr_1907
-        static ArmyStat AVATAR;                 // _SafeStr_2693
-        static ArmyStat WOLVES;                 // _SafeStr_2681
-        static ArmyStat BRIGAND_WARRIORS;       // _SafeStr_2683
-        static ArmyStat BRIGAND_ARCHERS;        // _SafeStr_2695
+        // Animation.
+        int animFrames = 0;       ///< Phases of the battle clips, 0 for the older art set.
+        double animScale = 1;
+        double attackAnimFactor = 0.75; ///< Scales the attack animation speed.
+        int distAttackStartHeight = 0;
+        int radAfterShowBullet = 0;
+        double baseSpeedAnimWalk = 11;
+        double missileTime = 5;   ///< Missile flight time in tenths of a second.
+        std::shared_ptr<kiln::INameModifier> animModifier; ///< Naming rule of the battle clips.
 
-        /// The stat registered for (race, unit type, tier), or nullptr
-        /// (original: Combatant._SafeStr_2495).
+        /// Length in seconds of the two attack animations, by facing (down,
+        /// left, up, right), 0 when unknown. Measured on the clips at startup.
+        /// Blows land at a fixed point of the animation, so they set the pace
+        /// of a fight.
+        std::array<std::array<double, 4>, 2> attackSeconds{};
+
+        /// Does the unit have a second melee attack animation?
+        [[nodiscard]] bool hasSecondAttack() const { return animModifier == nullptr || animFrames > 3; }
+
+        Sounds sounds;
+
+        /// Registers a kind. A later kind with the same (race, type, tier)
+        /// replaces the earlier one in the table.
+        static ArmyStat& add(ArmyStat stat);
+
+        /// Every kind, in the order of the data file.
+        static std::deque<ArmyStat>& all();
+
+        /// The kind with this id. Throws std::out_of_range if there is none.
+        static ArmyStat& get(std::string_view id);
+
+        /// The kind registered for (race, unit type, tier), or nullptr.
         static ArmyStat* find(Race race, UnitType type, int tier);
 
-        /// Does the abilities string contain this ability (original:
-        /// _SafePkg_909/_SafeStr_978.hasAbility)?
+        /// Does the abilities string contain this ability?
         static bool hasAbility(const std::string& ability, const std::string& abilities);
-
-        [[nodiscard]] bool hasAbility(const std::string& ability)
-        const { return hasAbility(ability, abilities); }
+        [[nodiscard]] bool hasAbility(const std::string& ability) const { return hasAbility(ability, abilities); }
     };
 
 } // namespace takeover

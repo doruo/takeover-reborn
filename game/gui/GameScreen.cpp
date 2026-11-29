@@ -1,12 +1,12 @@
 #include "game/gui/GameScreen.h"
 
-#include "game/framework/Symbols.h"
+#include "engine/assets/Symbols.h"
 #include "game/gui/MediaSwitchers.h"
 
 namespace takeover {
 
-    std::shared_ptr<engine::MovieClip> sharedClip(engine::DisplayObject* clip) {
-        return clip ? std::dynamic_pointer_cast<engine::MovieClip>(clip->shared_from_this()) : nullptr;
+    std::shared_ptr<kiln::MovieClip> sharedClip(kiln::DisplayObject* clip) {
+        return clip ? std::dynamic_pointer_cast<kiln::MovieClip>(clip->shared_from_this()) : nullptr;
     }
 
     GameScreen::~GameScreen() = default;
@@ -35,41 +35,35 @@ namespace takeover {
     }
 
     void GameScreen::initDevices() {
-        keyboard_ = std::make_shared<KeyboardDevice>(image_.get());
-        mouse_ = std::make_shared<MouseDevice>(image_.get());
+        keyboard_ = std::make_shared<kiln::KeyboardDevice>(image_.get());
+        mouse_ = std::make_shared<kiln::MouseDevice>(image_.get());
     }
 
     void GameScreen::disposeDevices() {
         if (def_)
             def_->dispose();
 
-        if (keyboard_)
-            keyboard_->dispose();
-
-        if (mouse_)
-            mouse_->dispose();
-
         keyboard_.reset();
         mouse_.reset();
     }
 
-    void GameScreen::updateDevices(double timeElapsed) {
+    void GameScreen::updateDevices(double) {
         if (keyboard_)
-            keyboard_->update(timeElapsed);
+            keyboard_->update();
 
         if (mouse_)
-            mouse_->update(timeElapsed);
+            mouse_->update();
     }
 
     void GameScreen::initVisualBlock() {
         if (def_ && !def_->viewClass.empty()) {
-            image_ = symbols::create(def_->viewClass);
+            image_ = kiln::symbols::create(def_->viewClass);
 
             // Not every view has the music/sound switches.
-            if (auto* soundBlock = symbols::child<engine::MovieClip>(*image_, "mcSoundBlock"))
+            if (auto* soundBlock = kiln::symbols::child<kiln::MovieClip>(*image_, "mcSoundBlock"))
                 mediaSwitchers_ = std::make_shared<MediaSwitchers>(soundBlock);
         } else {
-            image_ = std::make_shared<engine::Sprite>();
+            image_ = std::make_shared<kiln::Sprite>();
         }
     }
 
@@ -94,7 +88,7 @@ namespace takeover {
         signalButton.dispose();
     }
 
-    Button* GameScreen::addButton(engine::MovieClip* buttonClip, std::optional<std::string> caption, int id) {
+    Button* GameScreen::addButton(kiln::MovieClip* buttonClip, std::optional<std::string> caption, int id) {
         auto button = std::make_shared<Button>(ButtonDef::make(sharedClip(buttonClip), std::move(caption), id));
         button->signalClick.addListener(this, &GameScreen::onButtonClick);
         buttons_.push_back(button);
@@ -108,8 +102,8 @@ namespace takeover {
 
     void GameScreen::onButtonClick(Button* button) { sendButton(button->id()); }
 
-    engine::MovieClip* GameScreen::clip(std::string_view name) const {
-        return symbols::child<engine::MovieClip>(*image_, name);
+    kiln::MovieClip* GameScreen::clip(std::string_view name) const {
+        return kiln::symbols::child<kiln::MovieClip>(*image_, name);
     }
 
 } // namespace takeover

@@ -1,16 +1,16 @@
-// Edicts.h - the edicts tree of the throne room and the bonuses it gives
-// (original: package _SafePkg_2271).
+// Edicts.h - the edicts tree of the throne room and the bonuses it gives.
 //
 // A campaign owns an EdictTree: rows of edicts, each with up to 3 points to
 // spend. Every point bought applies one EdictEffect: "bonus #k = value".
 // Before a battle, the tree is flattened into EdictBonuses, a table of 44
-// values the simulation reads (unit tiers, damage percentages, ...).
+// values the simulation reads (unit tiers, damage percentages...).
 #pragma once
 
 #include "game/sim/battle/Race.h"
 
 #include <array>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace takeover {
@@ -63,30 +63,32 @@ namespace takeover {
         inline constexpr int RAISE_THE_DEAD = 42;
         inline constexpr int BANNER_OF_DESECRATION = 43;
         inline constexpr int COUNT = 44;
+
+        /// The index of a bonus from its name ("TERROR"). Throws
+        /// std::invalid_argument for an unknown name.
+        [[nodiscard]] int fromName(std::string_view name);
     } // namespace Bonus
 
-    /// Original: _SafeStr_2484.
     class EdictBonuses {
     public:
-        void set(int bonus, int value) { values_[static_cast<std::size_t>(bonus)] = value; } ///< _SafeStr_3004
-        void clear() { values_.fill(0); }                                                    ///< _SafeStr_3429
-        /// (100 + value) / 100 (original: _SafeStr_1538).
+        void set(int bonus, int value) { values_[static_cast<std::size_t>(bonus)] = value; }
+        void clear() { values_.fill(0); }
+        /// (100 + value) / 100.
         [[nodiscard]] double factor(int bonus) const { return (100 + values_[static_cast<std::size_t>(bonus)]) / 100.0; }
-        /// The raw value (original: _SafeStr_1530).
+        /// The raw value.
         [[nodiscard]] int value(int bonus) const { return values_[static_cast<std::size_t>(bonus)]; }
 
     private:
         std::array<int, Bonus::COUNT> values_{};
     };
 
-    /// One level of an edict (original: _SafeCls_2270).
+    /// One level of an edict.
     struct EdictEffect {
-        int bonus = 0; ///< Original: _SafeStr_2272.
-        int value = 0; ///< Original: _SafeStr_2273.
+        int bonus = 0;
+        int value = 0;
         std::string hint;
     };
 
-    /// Original: _SafeCls_2968.
     class Edict {
     public:
         Edict(std::string name, std::vector<EdictEffect> effects, int requiredPoints, int startPoints = 0);
@@ -94,15 +96,15 @@ namespace takeover {
         std::string name;
         int curPoints = 0;
 
-        void setStartPoints(int points) { startPoints_ = points; }            ///< _SafeStr_3003
+        void setStartPoints(int points) { startPoints_ = points; }
         void reset() { curPoints = startPoints_; }
-        [[nodiscard]] int getStartPoints() const { return startPoints_; }     ///< _SafeStr_3002
-        [[nodiscard]] const std::vector<EdictEffect>& getEffects() const { return effects_; } ///< _SafeStr_3000
-        [[nodiscard]] int getPoints() const { return curPoints; }             ///< _SafeStr_3001
+        [[nodiscard]] int getStartPoints() const { return startPoints_; }
+        [[nodiscard]] const std::vector<EdictEffect>& getEffects() const { return effects_; }
+        [[nodiscard]] int getPoints() const { return curPoints; }
         /// Points the campaign must have spent before this edict's row opens.
-        [[nodiscard]] int getRequiredPoints() const { return requiredPoints_; } ///< Original field _SafeStr_2971.
-        void applyTo(EdictBonuses& bonuses) const;                            ///< _SafeStr_2492
-        void addPoint();                                                      ///< _SafeStr_2999
+        [[nodiscard]] int getRequiredPoints() const { return requiredPoints_; }
+        void applyTo(EdictBonuses& bonuses) const;
+        void addPoint();
 
     private:
         std::vector<EdictEffect> effects_;
@@ -110,28 +112,25 @@ namespace takeover {
         int requiredPoints_ = 0;
     };
 
-    /// Original: _SafeCls_3326.
     class EdictTree {
     public:
         EdictTree(Race treeRace, std::vector<std::vector<Edict>> rows) : race(treeRace), rows_(std::move(rows)) {}
 
-        static EdictTree westaria();   ///< _SafeStr_3334
-        static EdictTree khaganate();  ///< _SafeStr_3335
-        static EdictTree cult();       ///< _SafeStr_3328
-        static EdictTree forRace(Race race); ///< _SafeStr_3333
+        /// The tree of data/edicts.json for this race, empty if it has none.
+        static EdictTree forRace(Race race);
 
         Race race;
 
         void reset();
 
-        /// Number of edicts with at least one point (original: _SafeStr_3331).
+        /// Number of edicts with at least one point.
         [[nodiscard]] int countIssued() const;
 
-        /// Points spent in total (original: _SafeStr_3332).
+        /// Points spent in total.
         [[nodiscard]] int totalPoints() const;
-        [[nodiscard]] std::vector<std::vector<Edict>>& getRows() { return rows_; } ///< _SafeStr_3330
+        [[nodiscard]] std::vector<std::vector<Edict>>& getRows() { return rows_; }
         [[nodiscard]] const std::vector<std::vector<Edict>>& getRows() const { return rows_; }
-        [[nodiscard]] EdictBonuses buildBonuses() const; ///< _SafeStr_3329
+        [[nodiscard]] EdictBonuses buildBonuses() const;
 
     private:
         std::vector<std::vector<Edict>> rows_;

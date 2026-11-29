@@ -1,0 +1,39 @@
+// French. "texts" maps each English text of the game to its translation. A
+// text missing here, or left empty, shows in English. Numbers become {n}, and
+// \n separates the lines of a text drawn in the art.
+//
+// The SWF fonts have no accents, so "fonts" names a TrueType file (in data)
+// to draw each of them with instead.
+//
+// To list the texts still to translate, play with
+//     takeover --lang fr --texts texts.json
+// and copy the entries of texts.json here.
+{
+    "fonts": {
+        "Chaparral Pro": "fonts/NoticiaText-Bold.ttf",
+        "NotMaryKate_Slash": "fonts/AlegreyaSC-Bold.ttf",
+        "Anagram NF": "fonts/AlegreyaSC-Bold.ttf",
+        "Franklin Gothic Heavy": "fonts/ArchivoBlack-Regular.ttf",
+        "Arial Black": "fonts/ArchivoBlack-Regular.ttf",
+        "Tahoma": "fonts/PT_Sans-Web-Bold.ttf",
+        "Verdana": "fonts/PT_Sans-Web-Bold.ttf",
+        "Franklin Gothic Medium": "fonts/PT_Sans-Web-Bold.ttf",
+        "BlackCastleMF": "fonts/UnifrakturMaguntia-Book.ttf",
+        "Vinque": "fonts/PirataOne-Regular.ttf"
+    },
+    "texts": {
+        "START": "JOUER",
+        "SKIP": "PASSER",
+        "QUIT": "QUITTER",
+        "EDICTS": "ÉDITS",
+        "HIDE": "CACHER",
+        "TOTAL": "TOTAL",
+        "Loading:": "Chargement :",
+        "SLOT {n}": "PARTIE {n}",
+        "Follow us on": "Suivez-nous",
+        "Hunger and decay has set\nin the lands of Rivadis": "La faim et la déchéance\nont gagné les terres de Rivadis",
+        "NEW GAME": "NOUVELLE PARTIE",
+        "My Lord! The neighbour strongholds were seized by undead!\nWe must defend your manor castle!\nClick the castle.": "Seigneur ! Les morts-vivants ont pris les places voisines !\nDéfendons votre château !\nCliquez sur le château.",
+        "Control {n} farms at the same time": "Contrôler {n} fermes en même temps"
+    }
+}

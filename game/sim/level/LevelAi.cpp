@@ -1,11 +1,12 @@
 #include "game/sim/level/LevelAi.h"
 
-#include "game/framework/core/As3.h"
+#include "engine/core/As3.h"
 #include "game/sim/battle/ArmyStat.h"
 #include "game/sim/spells/SpellInfo.h"
 #include "game/sim/units/Unit.h"
 
 #include <cmath>
+#include <map>
 
 namespace takeover {
 
@@ -13,18 +14,19 @@ namespace takeover {
         // getActiveTime() already includes dt: this runs on the frame before a
         // new second starts, once per second.
         if (std::floor(getActiveTime() + dt) > getActiveTime()) {
-            updateBaseCombotantLogic(dt);
+            updateIncomes(dt);
+            display_->onIncomes();
 
             if (!aiDisabled)
-                updateCpuCombotantLogic(dt);
+                updateComputerPlayers(dt);
 
             LevelLogic::customUpdate(dt);
         }
     }
 
-    bool LevelAi::updateCpuCombotantLogic(double dt) {
+    bool LevelAi::updateComputerPlayers(double dt) {
         forEachObject(combatants_, [&](const std::shared_ptr<Combatant>& combatant) {
-            if (combatant->description->compare(*playerKey_))
+            if (!autoplay && combatant->description->compare(*playerKey_))
                 return;
 
             sendSurplusDefenders(*combatant);
@@ -42,7 +44,7 @@ namespace takeover {
         return true;
     }
 
-    bool LevelAi::updateBaseCombotantLogic(double /*dt*/) {
+    bool LevelAi::updateIncomes(double /*dt*/) {
         forEachObject(combatants_, [](const std::shared_ptr<Combatant>& combatant) { combatant->tick(); });
         return true;
     }
@@ -210,44 +212,20 @@ namespace takeover {
     }
 
     std::shared_ptr<Spell> LevelAi::chooseSpellTarget(const Spell& spell, Combatant& combatant) {
-        const int id = spell.id;
-        if (id == SpellInfo::TERROR.id)
-            return targetBraveEnemy(spell, combatant);
+        using Target = std::shared_ptr<Spell> (LevelAi::*)(const Spell&, Combatant&);
+        static const std::map<std::string, Target, std::less<>> kTargets = {
+            {"braveEnemy", &LevelAi::targetBraveEnemy},
+            {"nowhere", &LevelAi::targetNowhere},
+            {"woundedOwn", &LevelAi::targetWoundedOwn},
+            {"enemySquad", &LevelAi::targetEnemySquad},
+            {"shakenOwn", &LevelAi::targetShakenOwn},
+            {"enemyFightingOwn", &LevelAi::targetEnemyFightingOwn},
+            {"ownFightingSquad", &LevelAi::targetOwnFightingSquad},
+            {"enemyNodeOfFightingSquad", &LevelAi::targetEnemyNodeOfFightingSquad},
+        };
 
-        if (id == SpellInfo::RAISE_THE_DEAD.id)
-            return targetNowhere(spell, combatant);
-
-        if (id == SpellInfo::BANNER_OF_DESECRATION.id)
-            return targetWoundedOwn(spell, combatant);
-
-        if (id == SpellInfo::LORDS_JUDGEMENT.id)
-            return targetEnemySquad(spell, combatant);
-
-        if (id == SpellInfo::BANNER_OF_CONSECRATION.id)
-            return targetWoundedOwn(spell, combatant);
-
-        if (id == SpellInfo::BANNER_OF_HEROISM.id)
-            return targetShakenOwn(spell, combatant);
-
-        if (id == SpellInfo::ICE_BLAST.id)
-            return targetEnemyFightingOwn(spell, combatant);
-
-        if (id == SpellInfo::FROST_ENCHANTMENT.id)
-            return targetOwnFightingSquad(spell, combatant);
-
-        if (id == SpellInfo::BANNER_OF_LIBERATION.id)
-            return targetOwnFightingSquad(spell, combatant);
-
-        if (id == SpellInfo::SUMMON_STONEWORMS.id)
-            return targetEnemyNodeOfFightingSquad(spell, combatant);
-
-        if (id == SpellInfo::DISENTOMB.id)
-            return targetNowhere(spell, combatant);
-
-        if (id == SpellInfo::BANNER_OF_BLOODLUST.id)
-            return targetOwnFightingSquad(spell, combatant);
-
-        return nullptr;
+        const auto found = kTargets.find(spell.aiTarget);
+        return found == kTargets.end() ? nullptr : (this->*found->second)(spell, combatant);
     }
 
     void LevelAi::castSpells(Combatant& combatant, double dt) {
@@ -396,7 +374,7 @@ namespace takeover {
 
         for (const auto& node : combatant.getKeyNodes()) {
             double threat = node->getThreat();
-            threat += (0.5 - as3::random()) * threat / 3;
+            threat += (0.5 - kiln::as3::random()) * threat / 3;
 
             if (node->isActive() && threat >= bestThreat) {
                 std::vector<int> types = intersect(wanted, node->recruitableTypes);
@@ -406,7 +384,7 @@ namespace takeover {
         }
 
         if (chosen != nullptr) {
-            const int pick = static_cast<int>(std::floor(as3::random() * static_cast<double>(choices.size())));
+            const int pick = static_cast<int>(std::floor(kiln::as3::random() * static_cast<double>(choices.size())));
             const UnitType type = unit_types::fromInt(choices[static_cast<std::size_t>(pick)]);
             buyUnit(combatant.getArmyStat(type), *chosen);
         }
@@ -470,7 +448,7 @@ namespace takeover {
         for (const auto& node : nodes) {
             const int location = graphNodes_.getObject(node->nodeDescription.get())->locationNum;
             for (NodeContent* place : buildPlacesAt(location))
-                if (tryBuySupply(*place, combatant, type))
+                if (tryBuySupply(*place, type))
                     return;
         }
     }
@@ -492,7 +470,7 @@ namespace takeover {
         centre.x /= count;
         centre.y /= count;
 
-        if (findEmptySpot && !checkEmptyPoinPos(centre)) {
+        if (findEmptySpot && !isOpenGround(centre)) {
             // Spiral around the centre (the angle formula is the original's).
             const Point2D origin = centre.getCopy();
 
@@ -501,7 +479,7 @@ namespace takeover {
                     centre.x = origin.x + static_cast<int>(std::cos(45 * step / M_PI) * ring * 2);
                     centre.y = origin.y + static_cast<int>(std::sin(45 * step / M_PI) * ring * 2);
 
-                    if (checkEmptyPoinPos(centre))
+                    if (isOpenGround(centre))
                         return centre;
                 }
             }

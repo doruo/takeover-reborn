@@ -1,31 +1,14 @@
 # The game: a port of the original's AS3 and Haxe code on top of the engine.
 add_library(takeover_game STATIC
-    # framework (the original's in-house AS3 library)
-    framework/Symbols.cpp
-    framework/audio/SoundManager.cpp
-    framework/core/As3.cpp
-    framework/core/Disposable.cpp
-    framework/core/Format.cpp
-    framework/core/Trash.cpp
-    framework/input/KeyboardDevice.cpp
-    framework/raster/AnimationMaker.cpp
-    framework/raster/RasterAnimation.cpp
-    framework/raster/RasterLayer.cpp
-    framework/raster/RasterObject.cpp
-    framework/raster/ResourceManager.cpp
+    gui/Format.cpp
     resources/TOResManager.cpp
     resources/XMLData.cpp
-    framework/input/MouseDevice.cpp
-    framework/states/StateManager.cpp
-    framework/storage/ByteArray.cpp
-    framework/storage/SaveFile.cpp
-    framework/storage/SerializableObject.cpp
-    framework/tween/Tween.cpp
-    framework/ui/Button.cpp
-    framework/ui/HintWindow.cpp
-    framework/ui/MovieClipButton.cpp
+    StateManager.cpp
+    gui/Button.cpp
+    gui/HintWindow.cpp
     # simulation (the original's Haxe code)
     sim/base/BaseObject.cpp
+    sim/base/ClipTimes.cpp
     sim/base/Flags.cpp
     sim/base/Point2D.cpp
     sim/base/TypedKey.cpp
@@ -44,6 +27,7 @@ add_library(takeover_game STATIC
     sim/level/KeyNode.cpp
     sim/level/LevelAi.cpp
     sim/level/LevelLogic.cpp
+    sim/level/LevelSpells.cpp
     sim/level/NodeContent.cpp
     sim/level/RoadGraph.cpp
     sim/spells/SpellInfo.cpp
@@ -56,6 +40,7 @@ add_library(takeover_game STATIC
     # campaign data and progress
     data/CompanyInfo.cpp
     data/GameData.cpp
+    data/Language.cpp
     data/LevelInfo.cpp
     progress/Badges.cpp
     progress/CompanyProgress.cpp
@@ -90,20 +75,19 @@ add_library(takeover_game STATIC
     level/Effects.cpp
     level/LevelLand.cpp
     level/LevelParser.cpp
-    level/LevelVisual.cpp
     level/NodeViews.cpp
-    units/FUnit.cpp
+    units/UnitView.cpp
     squads/SquadIcon.cpp
-    squads/FSquad.cpp
+    squads/SquadView.cpp
     GameBattle.cpp
     Main.cpp
 )
 add_library(takeover::game ALIAS takeover_game)
 target_include_directories(takeover_game PUBLIC ${PROJECT_SOURCE_DIR})
-target_link_libraries(takeover_game PUBLIC takeover::engine ZLIB::ZLIB PRIVATE third_party::json takeover::warnings)
+target_link_libraries(takeover_game PUBLIC kiln::engine PRIVATE kiln::json kiln::warnings)
 
 add_executable(takeover Launcher.cpp)
-target_link_libraries(takeover PRIVATE takeover::game takeover::warnings)
+target_link_libraries(takeover PRIVATE takeover::game kiln::warnings)
 # Exported symbols make the crash handler's call stacks readable.
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     target_link_options(takeover PRIVATE -rdynamic)

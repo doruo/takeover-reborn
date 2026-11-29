@@ -1,5 +1,4 @@
-// ChooseProfileScreen.h - the three save slots (original:
-// gui/ChooseProfileScreen, the Armor Games online slots are not ported).
+// ChooseProfileScreen.h - the three save slots.
 #pragma once
 
 #include "game/gui/GameScreen.h"
@@ -22,12 +21,12 @@ namespace takeover {
         void initButtonsBlock() override;
 
     private:
-        [[nodiscard]] engine::MovieClip* window() const { return static_cast<engine::MovieClip*>(image_.get()); }
-        [[nodiscard]] engine::MovieClip* panel() const { return clip("mcBackPanel"); }
-        void createIcons();  ///< _SafeStr_1278
-        void disposeIcons(); ///< _SafeStr_1271
-        void onIconClick(ProfileIcon* icon);              ///< _SafeStr_3517
-        void onIconDelete(ProfileIcon* icon, bool yes);   ///< _SafeStr_3521
+        [[nodiscard]] kiln::MovieClip* window() const { return static_cast<kiln::MovieClip*>(image_.get()); }
+        [[nodiscard]] kiln::MovieClip* panel() const { return clip("mcBackPanel"); }
+        void createIcons();
+        void disposeIcons();
+        void onIconClick(ProfileIcon* icon);
+        void onIconDelete(ProfileIcon* icon, bool yes);
 
         GameStorage* storage_;
         std::unique_ptr<TitleScreenBack> background_;

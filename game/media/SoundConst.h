@@ -1,10 +1,10 @@
-// SoundConst.h - the sound effects table (original: media/SoundConst).
+// SoundConst.h - the sound effects table.
 //
 //     SoundConst::play(SoundId::BUTTON_CLICK);
 //
 // Each id maps to a library sound class with a volume, start time and loop
-// count (original: _SafeStr_1898). The battle-specific choosers (which
-// sound a unit makes when it attacks, dies, ...) are at the end. They live
+// count. The battle-specific choosers (which
+// sound a unit makes when it attacks, dies...) are at the end. They live
 // in SoundConstBattle.cpp next to the simulation types they need.
 #pragma once
 
@@ -15,6 +15,7 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace takeover {
 
@@ -26,35 +27,35 @@ namespace takeover {
 
     class SoundConst : public MediaToggle {
     public:
-        static SoundConst& instance(); ///< Original: _SafeStr_50.
+        static SoundConst& instance();
 
         static inline bool MODE_MUTE = false;
 
-        /// Plays a sound effect by id. Ids < 0 mean "no sound" (original: _SafeStr_1303).
-        static std::shared_ptr<engine::SoundChannel> play(int id);
+        /// Plays a sound effect by id. Ids < 0 mean "no sound".
+        static std::shared_ptr<kiln::SoundChannel> play(int id);
 
-        /// Plays one of the ids at random (original: _SafeStr_1900).
-        static std::shared_ptr<engine::SoundChannel> playRandom(std::initializer_list<int> ids);
+        /// Plays one of the ids at random.
+        static std::shared_ptr<kiln::SoundChannel> playRandom(const std::vector<int>& ids);
 
-        /// Sound of an ability effect by name (original: _SafeStr_1931).
-        static std::shared_ptr<engine::SoundChannel> playEffect(const std::string& effectName);
+        /// Sound of an ability effect by name.
+        static std::shared_ptr<kiln::SoundChannel> playEffect(const std::string& effectName);
 
         // /----- BATTLE (SOUNDCONSTBATTLE.CPP) -----/
 
-        static std::shared_ptr<engine::SoundChannel> playAttack(const ArmyStat* stat, bool ranged);          ///< _SafeStr_1929
-        static std::shared_ptr<engine::SoundChannel> playHit(const ArmyStat* stat);                          ///< _SafeStr_1922
-        static std::shared_ptr<engine::SoundChannel> playDeath(const ArmyStat* stat);                        ///< _SafeStr_1299
-        static std::shared_ptr<engine::SoundChannel> playSend(const ArmyStat* stat);                         ///< _SafeStr_1924
-        static std::shared_ptr<engine::SoundChannel> playBattleCry(const ArmyStat* stat);                    ///< _SafeStr_1296
-        static std::shared_ptr<engine::SoundChannel> playSpell(const SpellInfo* spell);                      ///< _SafeStr_1928
-        static std::shared_ptr<engine::SoundChannel> playMorale(const ArmyStat* stat, MoraleStatus status);  ///< _SafeStr_1284
-        static std::shared_ptr<engine::SoundChannel> playBuild(SupplyBuildingType type, Race race);          ///< _SafeStr_1934
-        static std::shared_ptr<engine::SoundChannel> playUltimate(Race race);                                ///< _SafeStr_1930
+        static std::shared_ptr<kiln::SoundChannel> playAttack(const ArmyStat* stat, bool ranged);
+        static std::shared_ptr<kiln::SoundChannel> playHit(const ArmyStat* stat);
+        static std::shared_ptr<kiln::SoundChannel> playDeath(const ArmyStat* stat);
+        static std::shared_ptr<kiln::SoundChannel> playSend(const ArmyStat* stat);
+        static std::shared_ptr<kiln::SoundChannel> playBattleCry(const ArmyStat* stat);
+        static std::shared_ptr<kiln::SoundChannel> playSpell(const SpellInfo* spell);
+        static std::shared_ptr<kiln::SoundChannel> playMorale(const ArmyStat* stat, MoraleStatus status);
+        static std::shared_ptr<kiln::SoundChannel> playBuild(SupplyBuildingType type, Race race);
+        static std::shared_ptr<kiln::SoundChannel> playUltimate(Race race);
 
     private:
         SoundConst();
 
-        struct SoundDef { ///< Original: _SafeStr_1898.
+        struct SoundDef {
             std::string soundClass;
             double volume = 1;
             double startTime = 0;

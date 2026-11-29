@@ -1,6 +1,6 @@
 #include "game/sim/abilities/UnitParams.h"
 
-#include "game/framework/core/As3.h"
+#include "engine/core/As3.h"
 #include "game/sim/battle/ArmyStat.h"
 #include "game/sim/battle/ArmyStatBonus.h"
 
@@ -14,7 +14,7 @@ namespace takeover {
         /// level, at least +1 per level.
         int scaleByLevel(int value, int level) {
             const double factor = 1 + level / 10.0;
-            return static_cast<int>(as3::round(std::max<double>(ArmyStatBonus::apply(value, factor), value + level)));
+            return static_cast<int>(kiln::as3::round(std::max<double>(ArmyStatBonus::apply(value, factor), value + level)));
         }
     } // namespace
 
@@ -37,11 +37,11 @@ namespace takeover {
 
     void UnitParams::setLevel(int level) {
         const double factor = 1 + level / 10.0;
-        dmgMin = static_cast<int>(as3::round(std::max<double>(ArmyStatBonus::apply(baseDmgMin_, factor), dmgMin + level)));
+        dmgMin = static_cast<int>(kiln::as3::round(std::max<double>(ArmyStatBonus::apply(baseDmgMin_, factor), dmgMin + level)));
 
         // As the original: the floor of the max damage uses the min damage.
-        dmgMax = static_cast<int>(as3::round(std::max<double>(ArmyStatBonus::apply(baseDmgMax_, factor), dmgMin + level)));
-        getParam(HP).setMax(static_cast<int>(as3::round(std::max<double>(ArmyStatBonus::apply(baseHP_, factor), baseHP_ + level))));
+        dmgMax = static_cast<int>(kiln::as3::round(std::max<double>(ArmyStatBonus::apply(baseDmgMax_, factor), dmgMin + level)));
+        getParam(HP).setMax(static_cast<int>(kiln::as3::round(std::max<double>(ArmyStatBonus::apply(baseHP_, factor), baseHP_ + level))));
     }
 
     void UnitParams::resetParams() {
@@ -54,7 +54,7 @@ namespace takeover {
 
     int UnitParams::applyCritical(int damage) const {
         const double chance = getParamCurValue(PRP_DOUBLE_DMG_CHANCE) / 100.0;
-        return as3::random() < chance ? damage * 2 : damage;
+        return kiln::as3::random() < chance ? damage * 2 : damage;
     }
 
     void UnitParams::init(const ArmyStat& stat, const ArmyStatBonus& bonus) {
@@ -84,7 +84,7 @@ namespace takeover {
         add("SiegeWeapon", bonus.strongholdDamageBonus, 0, 9999);
         add("DivinePresence", 0, 0, 9999);
         add("Poisonous", 0, 0, 9999);
-        add("Intimidiation", 0, 0, 9999);
+        add("Intimidation", 0, 0, 9999);
         add("HorrificDash", 0, 0, 9999);
         add("LongSpear", 0, 0, 9999);
         add("Explosive", 0, 0, 9999);
@@ -109,7 +109,7 @@ namespace takeover {
             damage = static_cast<int>(dmgMax * moraleFactor() * damageFactor_ + 0.5);
         } else {
             const int spread = dmgMax - dmgMin + 1;
-            damage = static_cast<int>((dmgMin + as3::random() * spread) * moraleFactor() * damageFactor_);
+            damage = static_cast<int>((dmgMin + kiln::as3::random() * spread) * moraleFactor() * damageFactor_);
         }
 
         return applyCritical(damage);

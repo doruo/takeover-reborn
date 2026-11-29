@@ -1,7 +1,7 @@
 #include "game/hud/WindowController.h"
 
-#include "game/framework/Symbols.h"
-#include "game/framework/ui/HintWindow.h"
+#include "engine/assets/Symbols.h"
+#include "game/gui/HintWindow.h"
 #include "game/hud/GamePanel.h"
 #include "game/level/Level.h"
 #include "game/media/SoundConst.h"
@@ -10,7 +10,7 @@
 #include "game/sim/abilities/UnitParams.h"
 #include "game/sim/battle/ArmyStat.h"
 #include "game/sim/battle/Combatant.h"
-#include "game/squads/FSquad.h"
+#include "game/squads/SquadView.h"
 
 #include "engine/audio/Sound.h"
 #include "engine/display/MovieClip.h"
@@ -31,8 +31,8 @@ namespace takeover {
         const Positions CASTLE_WINDOW_POSITION_DATA = {{"lbLeftBorder", 215}, {"lbLeft", 370}, {"lbRight", 580}, {"lbRightBorder", 0}};
         const Positions TOWN_WINDOW_POSITION_DATA = {{"lbLeftBorder", 215}, {"lbLeft", 320}, {"lbRight", 580}, {"lbRightBorder", 0}};
 
-        /// Where the bottom block of the unit hint was authored (original: _savedHintUnitBottomBlockPos).
-        std::optional<engine::Point> savedBottomBlockPos;
+        /// Where the bottom block of the unit hint was authored.
+        std::optional<kiln::Point> savedBottomBlockPos;
 
         std::string upper(std::string text) {
             std::transform(text.begin(), text.end(), text.begin(), [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
@@ -53,7 +53,7 @@ namespace takeover {
     }
 
     bool WindowInfo::stateChanged() {
-        auto* keyNode = dynamic_cast<FKeyNodeContent*>(node);
+        auto* keyNode = dynamic_cast<KeyNode*>(node);
         if (keyNode == nullptr)
             return false;
 
@@ -84,11 +84,11 @@ namespace takeover {
     }
 
     void WindowController::fillUnitHint(const ArmyStat& stat, const ArmyStatBonus& bonus, HintWindow2& hint, int squadLevel) {
-        engine::DisplayObjectContainer& image = *hint.image();
+        kiln::DisplayObjectContainer& image = *hint.image();
 
         if (!savedBottomBlockPos) {
-            engine::DisplayObject* bottom = image.getChildByName("mcBottomBlock");
-            savedBottomBlockPos = engine::Point{bottom->x(), bottom->y()};
+            kiln::DisplayObject* bottom = image.getChildByName("mcBottomBlock");
+            savedBottomBlockPos = kiln::Point{bottom->x(), bottom->y()};
         }
 
         const int unitsCount = stat.unitsCount + bonus.addUnit;
@@ -105,29 +105,29 @@ namespace takeover {
         for (int n = 0, lines = stat.range == 0 ? 9 : 12; n < lines; ++n)
             text += "\n";
 
-        symbols::setHtmlText(image, "_-y3", upper(stat.name));
-        symbols::setHtmlText(image, "textSupplyPts", "-" + std::to_string(stat.upkeep));
-        symbols::setHtmlText(image, "textUnitsNum", std::to_string(unitsCount) + " UNITS");
+        kiln::symbols::setHtmlText(image, "_-y3", upper(stat.name));
+        kiln::symbols::setHtmlText(image, "textSupplyPts", "-" + std::to_string(stat.upkeep));
+        kiln::symbols::setHtmlText(image, "textUnitsNum", std::to_string(unitsCount) + " UNITS");
 
-        if (auto* number = symbols::child(image, "mcUnitNumber"))
+        if (auto* number = kiln::symbols::child(image, "mcUnitNumber"))
             number->gotoAndStop(unitsCount);
 
-        symbols::setHtmlText(image, "textHp", levelColored(squadLevel, std::to_string(hp)));
-        symbols::setHtmlText(image, "textTotalHp", std::to_string(hp * unitsCount));
+        kiln::symbols::setHtmlText(image, "textHp", levelColored(squadLevel, std::to_string(hp)));
+        kiln::symbols::setHtmlText(image, "textTotalHp", std::to_string(hp * unitsCount));
         std::string damage = levelColored(squadLevel, std::to_string(minDamage) + " - " + std::to_string(maxDamage));
-        symbols::setHtmlText(image, "textTotalDamage",
+        kiln::symbols::setHtmlText(image, "textTotalDamage",
                              std::to_string(minDamage * unitsCount) + " - " + std::to_string(maxDamage * unitsCount));
-        const std::string attackSpeed = FSquad::attackSpeedText(stat.attackSpeed);
+        const std::string attackSpeed = SquadView::attackSpeedText(stat.attackSpeed);
         if (!attackSpeed.empty()) {
             // Like the original, the colored text is read back from the field.
-            auto* field = symbols::child<engine::TextField>(image, "textDamage");
+            auto* field = kiln::symbols::child<kiln::TextField>(image, "textDamage");
             field->setHtmlText(damage);
             damage = field->htmlText() + "  (" + attackSpeed + ")";
         }
 
-        symbols::setHtmlText(image, "textDamage", damage);
-        auto* rangeBlock = symbols::child<engine::DisplayObjectContainer>(image, "mcRangedBlock");
-        auto* bottomBlock = symbols::child<engine::DisplayObjectContainer>(image, "mcBottomBlock");
+        kiln::symbols::setHtmlText(image, "textDamage", damage);
+        auto* rangeBlock = kiln::symbols::child<kiln::DisplayObjectContainer>(image, "mcRangedBlock");
+        auto* bottomBlock = kiln::symbols::child<kiln::DisplayObjectContainer>(image, "mcBottomBlock");
 
         if (stat.range == 0) {
             rangeBlock->setVisible(false);
@@ -135,11 +135,11 @@ namespace takeover {
         } else {
             rangeBlock->setVisible(true);
             bottomBlock->setY(savedBottomBlockPos->y);
-            symbols::setHtmlText(*rangeBlock, "textRange", FSquad::rangeText(stat.range));
-            symbols::setHtmlText(*rangeBlock, "textMeleePenalty", "- " + std::to_string(stat.meleePenalty) + "%");
+            kiln::symbols::setHtmlText(*rangeBlock, "textRange", SquadView::rangeText(stat.range));
+            kiln::symbols::setHtmlText(*rangeBlock, "textMeleePenalty", "- " + std::to_string(stat.meleePenalty) + "%");
         }
 
-        symbols::setHtmlText(*bottomBlock, "textSpeed", FSquad::speedText(speed));
+        kiln::symbols::setHtmlText(*bottomBlock, "textSpeed", SquadView::speedText(speed));
 
         if (squadLevel > 0)
             text += "<br>" + levelColored(squadLevel, upper(levelName(squadLevel))) + " ( <FONT COLOR='#999999'>" +
@@ -159,13 +159,13 @@ namespace takeover {
             }
         }
 
-        symbols::setHtmlText(*bottomBlock, "textMorale", FSquad::moraleText(morale, moraleNone));
+        kiln::symbols::setHtmlText(*bottomBlock, "textMorale", SquadView::moraleText(morale, moraleNone));
         hint.setText(text);
     }
 
     // /----- CONTROLLER -----/
 
-    WindowController::WindowController(Level& level) : level_(&level), image_(std::make_shared<engine::Sprite>()) {
+    WindowController::WindowController(Level& level) : level_(&level), image_(std::make_shared<kiln::Sprite>()) {
         enabled_ = false;
         pendingAction_ = -1;
     }
@@ -185,7 +185,7 @@ namespace takeover {
         level_ = nullptr;
         signalWindowOpened.dispose();
         signalWindowClosed.dispose();
-        UpdatableObject::customDispose();
+        kiln::UpdatableObject::customDispose();
     }
 
     void WindowController::update(double timeElapsed) {
@@ -194,13 +194,13 @@ namespace takeover {
                 current_->window->refresh();
 
             if (current_ && current_->stateChanged())
-                openWindow(current_->node, level_->getCombatants().getObject(current_->owner.get()));
+                openWindow(current_->node, level_->battle().getCombatants().getObject(current_->owner.get()));
 
             if (level_->isDraggingOrder() || (enabled_ && level_->isFraming()))
                 closeWindow();
         }
 
-        UpdatableObject::update(timeElapsed);
+        kiln::UpdatableObject::update(timeElapsed);
     }
 
     void WindowController::stopSound() {
@@ -214,11 +214,11 @@ namespace takeover {
         if (window == nullptr)
             return;
 
-        engine::MovieClip* sprite = window->image().get();
+        kiln::MovieClip* sprite = window->image().get();
 
         // (The original adds the listeners again instead of removing them.)
-        sprite->addEventListener(engine::MouseEvent::ROLL_OUT, this, &WindowController::onWindowRollOut);
-        sprite->addEventListener(engine::MouseEvent::ROLL_OVER, this, &WindowController::onWindowRollOver);
+        sprite->addEventListener(kiln::MouseEvent::ROLL_OUT, this, &WindowController::onWindowRollOut);
+        sprite->addEventListener(kiln::MouseEvent::ROLL_OVER, this, &WindowController::onWindowRollOver);
 
         if (enable)
             window->signalAction.addListener([this](int action) { pendingAction_ = action; });
@@ -226,8 +226,8 @@ namespace takeover {
             window->signalAction.removeAllListeners();
     }
 
-    void WindowController::onWindowRollOut(engine::MouseEvent&) { mouseOverWindow_ = false; }
-    void WindowController::onWindowRollOver(engine::MouseEvent&) { mouseOverWindow_ = true; }
+    void WindowController::onWindowRollOut(kiln::MouseEvent&) { mouseOverWindow_ = false; }
+    void WindowController::onWindowRollOver(kiln::MouseEvent&) { mouseOverWindow_ = true; }
 
     void WindowController::show(std::unique_ptr<WindowInfo> info) {
         closeWindow();
@@ -237,7 +237,7 @@ namespace takeover {
         enabled_ = true;
         image_->addChild(current_->window->image());
 
-        if (auto* keyNode = dynamic_cast<FKeyNodeContent*>(current_->node))
+        if (auto* keyNode = level_->viewOf<StrongholdView>(current_->node).get())
             keyNode->addViewsTo(*image_);
 
         stopSound();
@@ -260,7 +260,7 @@ namespace takeover {
     }
 
     int WindowController::frameColorOf(const NodeKey& node) {
-        switch (level_->getLocationOwner(node)->getRace()) {
+        switch (level_->battle().getLocationOwner(node)->getRace()) {
         case Race::Westaria: return 1;
         case Race::TheKhaganate: return 2;
         case Race::TheCult: return 3;
@@ -277,7 +277,7 @@ namespace takeover {
             return;
         }
 
-        Combatant* owner = level_->getLocationOwner(*node->nodeDescription);
+        Combatant* owner = level_->battle().getLocationOwner(*node->nodeDescription);
         if (owner == nullptr) {
             closeWindow();
             return;
@@ -285,9 +285,9 @@ namespace takeover {
 
         std::unique_ptr<WindowInfo> info;
 
-        if (auto* place = dynamic_cast<BuildPlace*>(node)) {
+        if (auto* place = level_->viewOf<BuildPlaceView>(node).get()) {
             info = buildPlaceWindow(*place, *owner);
-        } else if (auto* keyNode = dynamic_cast<FKeyNodeContent*>(node)) {
+        } else if (auto* keyNode = level_->viewOf<StrongholdView>(node).get()) {
             info = keyNodeWindow(*keyNode, *owner);
         } else {
             return;
@@ -301,28 +301,28 @@ namespace takeover {
         return {active, node.name, frame, node.goldIncome, node.supplyIncome, node.manaIncome, statsOnRight(position.x)};
     }
 
-    std::unique_ptr<WindowInfo> WindowController::keyNodeWindow(FKeyNodeContent& node, Combatant& owner) {
-        auto info = std::make_unique<WindowInfo>(&node);
+    std::unique_ptr<WindowInfo> WindowController::keyNodeWindow(StrongholdView& node, Combatant& owner) {
+        auto info = std::make_unique<WindowInfo>(&node.node());
         const Point2D position = node.anchor();
 
         if (!level_->isPlayer(owner.description.get())) {
             const std::string text = "It belongs to<br>" + Combatant::raceName(owner.getRace()) + ".<br>We must capture it!";
-            info->window = enemyWindow(node, position, text);
+            info->window = enemyWindow(node.node(), position, text);
         } else {
-            switch (node.getType()) {
-            case KeyNodeType::MagicTower: info->window = towerWindow(node, position); break;
-            case KeyNodeType::Castle: info->window = castleWindow(node, position); break;
+            switch (node.node().getType()) {
+            case KeyNodeType::MagicTower: info->window = towerWindow(node.node(), position); break;
+            case KeyNodeType::Castle: info->window = castleWindow(node.node(), position); break;
             case KeyNodeType::Town:
-            case KeyNodeType::Camp: info->window = townWindow(node, position); break;
+            case KeyNodeType::Camp: info->window = townWindow(node.node(), position); break;
             }
         }
 
-        info->owner = node.owner;
+        info->owner = node.node().owner;
         return info;
     }
 
-    std::unique_ptr<WindowInfo> WindowController::buildPlaceWindow(BuildPlace& place, Combatant& owner) {
-        auto info = std::make_unique<WindowInfo>(&place);
+    std::unique_ptr<WindowInfo> WindowController::buildPlaceWindow(BuildPlaceView& place, Combatant& owner) {
+        auto info = std::make_unique<WindowInfo>(&place.node());
         const Point2D position = place.anchor();
 
         if (!level_->isPlayer(owner.description.get())) {
@@ -330,11 +330,11 @@ namespace takeover {
             const std::string text = place.getType() == SupplyBuildingType::Empty
                                          ? "It belongs to<br>" + raceName + ".<br>You can`t build here."
                                          : "It belongs to<br>" + raceName + ".";
-            info->window = enemyWindow(place, position, text);
+            info->window = enemyWindow(place.node(), position, text);
         } else if (place.getType() == SupplyBuildingType::Empty) {
-            info->window = buildWindow(place, position);
+            info->window = buildWindow(place.node(), position);
         } else {
-            info->window = destroyWindow(place, position);
+            info->window = destroyWindow(place.node(), position);
         }
 
         info->owner = owner.description;
@@ -342,23 +342,23 @@ namespace takeover {
     }
 
     void WindowController::build(SupplyBuildingType type) {
-        if (auto* place = dynamic_cast<BuildPlace*>(current_->node)) {
-            level_->buildSupplyBuilding(*place, type);
+        if (auto* place = level_->viewOf<BuildPlaceView>(current_->node).get()) {
+            level_->battle().buildSupplyBuilding(place->node(), type);
             closeWindow();
         }
     }
 
     void WindowController::buyUnit(int unitId) {
-        auto* keyNode = dynamic_cast<FKeyNodeContent*>(current_->node);
-        Combatant* combatant = level_->getLocationOwner(*keyNode->nodeDescription);
-        level_->buyUnit(combatant->getArmyStat(unit_types::fromInt(unitId)), *keyNode);
+        auto* keyNode = level_->viewOf<StrongholdView>(current_->node).get();
+        Combatant* combatant = level_->battle().getLocationOwner(*keyNode->node().nodeDescription);
+        level_->battle().buyUnit(combatant->getArmyStat(unit_types::fromInt(unitId)), keyNode->node());
         closeWindow();
     }
 
     void WindowController::upgrade() {
-        auto* keyNode = dynamic_cast<FKeyNodeContent*>(current_->node);
-        Combatant* combatant = level_->getLocationOwner(*keyNode->nodeDescription);
-        combatant->upgradeKeyNode(*keyNode);
+        auto* keyNode = level_->viewOf<StrongholdView>(current_->node).get();
+        Combatant* combatant = level_->battle().getLocationOwner(*keyNode->node().nodeDescription);
+        combatant->upgradeKeyNode(keyNode->node());
         closeWindow();
     }
 
@@ -390,7 +390,7 @@ namespace takeover {
         case WindowBase::BUT_ID_UNIT_4: buyUnit(pendingAction_); break;
         case WindowBase::BUT_ID_UPGRADE: upgrade(); break;
         case WindowBase::BUT_ID_ULTIMATE_SPELL:
-            level_->castUltimateSpell(level_->player());
+            level_->battle().castUltimateSpell(level_->player());
             closeWindow();
             break;
         case WindowBase::BUT_ID_BUILD_FARM: build(SupplyBuildingType::Village); break;
@@ -537,8 +537,8 @@ namespace takeover {
 
     void WindowController::onButtonOver(Button* button) {
         const int id = button->id();
-        Combatant* combatant = level_->getCombatants().getObject(current_->owner.get());
-        auto* keyNode = dynamic_cast<FKeyNodeContent*>(current_->node);
+        Combatant* combatant = level_->battle().getCombatants().getObject(current_->owner.get());
+        auto* keyNode = level_->viewOf<StrongholdView>(current_->node).get();
         std::string text;
 
         switch (id) {
@@ -555,7 +555,7 @@ namespace takeover {
             if (keyNode == nullptr)
                 return;
 
-            text = upgradeText(keyNode->getLevel() + 1);
+            text = upgradeText(keyNode->node().getLevel() + 1);
             break;
         case WindowBase::BUT_ID_BUILD_FARM: text = buildingText(*combatant, SupplyBuildingType::Village); break;
         case WindowBase::BUT_ID_BUILD_MINE: text = buildingText(*combatant, SupplyBuildingType::Mine); break;
@@ -572,8 +572,8 @@ namespace takeover {
         showHintNear(level_->hintBottomId(), button->image());
     }
 
-    void WindowController::showHintNear(int hintId, engine::DisplayObject* buttonImage) {
-        const engine::Point p = buttonImage->localToGlobal({0, 0});
+    void WindowController::showHintNear(int hintId, kiln::DisplayObject* buttonImage) {
+        const kiln::Point p = buttonImage->localToGlobal({0, 0});
         level_->hintLayer().showHintAtRect({p.x - 23, p.y - 23, 46, 56}, hintId);
     }
 

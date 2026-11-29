@@ -54,7 +54,7 @@ extract_assets(){
         fi
         
         printf "\nConverting $ORIGINAL_GAMEFILE into the asset pack...\n"
-        "$BUILD_DIR/tools/assetpack/assetpack" "$ORIGINAL_GAMEFILE" assets
+        "$BUILD_DIR/kiln/tools/assetpack/assetpack" "$ORIGINAL_GAMEFILE" assets
 
         printf "\nAssets extracted\n"
 

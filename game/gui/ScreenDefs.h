@@ -1,5 +1,4 @@
-// ScreenDefs.h - what screens are built from (original: gui/_SafeStr_683,
-// gui/_SafeStr_678, gui/_SafeStr_691 and gui/_SafeStr_679).
+// ScreenDefs.h - what screens are built from.
 #pragma once
 
 #include "game/sim/battle/MissionStats.h"
@@ -7,37 +6,37 @@
 #include <memory>
 #include <string>
 
+namespace kiln {
+    class KeyboardDevice;
+    class MouseDevice;
+}
+
 namespace takeover {
 
     class HintLayer;
-    class KeyboardDevice;
-    class MouseDevice;
     class Profile;
     class TOResManager;
 
-    /// Original: _SafeStr_683.
     struct ScreenDef {
         virtual ~ScreenDef() = default;
 
-        /// Library class of the screen's view. Empty for a plain Sprite
-        /// (original: _SafeStr_757).
+        /// Library class of the screen's view. Empty for a plain Sprite.
         std::string viewClass;
         virtual void dispose() { viewClass.clear(); }
     };
 
-    /// A screen of a profile (original: _SafeStr_678).
+    /// A screen of a profile.
     struct GameScreenDef : ScreenDef {
         Profile* profile = nullptr;
-        MouseDevice* mouse = nullptr;          ///< Original: _SafeStr_723.
-        KeyboardDevice* keyboard = nullptr;    ///< Original: _SafeStr_722.
-        TOResManager* resources = nullptr;  ///< Original: _SafeStr_755 (TOResManager).
-        HintLayer* hintLayer = nullptr;        ///< Original: _SafeStr_751.
+        kiln::MouseDevice* mouse = nullptr;
+        kiln::KeyboardDevice* keyboard = nullptr;
+        TOResManager* resources = nullptr;
+        HintLayer* hintLayer = nullptr;
     };
 
-    /// Original: _SafeStr_691.
     struct MissionOverDef : GameScreenDef {
-        std::shared_ptr<MissionResult> missionResult; ///< Original: _SafeStr_762.
-        double xpEarned = 0;                          ///< Original: _SafeStr_772.
+        std::shared_ptr<MissionResult> missionResult;
+        double xpEarned = 0;
         int completeStatus = 0;                       ///< LevelProgress rank + 1.
 
         void dispose() override {
@@ -46,11 +45,11 @@ namespace takeover {
         }
     };
 
-    /// Devices and profile without a view (original: _SafeStr_679).
+    /// Devices and profile without a view.
     struct InputDef {
         Profile* profile = nullptr;
-        MouseDevice* mouse = nullptr;
-        KeyboardDevice* keyboard = nullptr;
+        kiln::MouseDevice* mouse = nullptr;
+        kiln::KeyboardDevice* keyboard = nullptr;
     };
 
 } // namespace takeover

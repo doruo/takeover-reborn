@@ -5,7 +5,7 @@
 #include "game/sim/spells/SpellInfo.h"
 #include "game/sim/units/Unit.h"
 
-#include "game/framework/core/As3.h"
+#include "engine/core/As3.h"
 
 #include <algorithm>
 #include <cmath>
@@ -26,9 +26,50 @@ namespace takeover {
         updateLevelObjects(dt);
         MissionStats& stats = *getPlayer()->missionStats;
         if (stats.hasChanged()) {
-            invalidateStatistics();
+            display_->onStatisticsChanged();
             stats.markUnchanged();
         }
+    }
+
+    bool LevelLogic::checkNodeState(KeyNode& node) {
+        const bool changed = node.hasStateChanged();
+        display_->onNodeChecked(node, changed);
+        return changed;
+    }
+
+    void LevelLogic::setHitMask(int width, int height, std::vector<std::uint32_t> colors) {
+        hitMaskWidth_ = width;
+        hitMaskHeight_ = height;
+        hitMask_ = std::move(colors);
+    }
+
+    std::uint32_t LevelLogic::hitColorAt(int x, int y) const {
+        if (x < 0 || y < 0 || x >= hitMaskWidth_ || y >= hitMaskHeight_)
+            return 0;
+
+        return hitMask_[static_cast<std::size_t>(y * hitMaskWidth_ + x)];
+    }
+
+    void LevelLogic::addTimer(double seconds, std::function<void()> onEnd, std::function<void(double)> onUpdate) {
+        auto timer = std::make_shared<SpellTimer>(seconds, std::move(onEnd), std::move(onUpdate));
+        levelObjects_.addObject(timer, timer->getKey());
+    }
+
+    void LevelLogic::addAnnouncement(double milliseconds, std::function<void()> onEnd) {
+        kiln::Transition length;
+        length.mscDuration = milliseconds;
+        auto clip = std::make_shared<kiln::Tween>(length, 0, true, 1);
+        clip->signalFinish.addListener([onEnd = std::move(onEnd)](kiln::Tween*) { onEnd(); });
+        announcements_.push_back(clip);
+    }
+
+    void LevelLogic::lateUpdate(double dt) {
+        const auto playing = announcements_;
+
+        for (const auto& clip : playing)
+            clip->update(dt);
+
+        std::erase_if(announcements_, [](const auto& clip) { return clip->finished(); });
     }
 
     void LevelLogic::updateLevelObjects(double dt) {
@@ -76,7 +117,7 @@ namespace takeover {
                 tryCounterStrike(*node, attacker);
 
             node->update(dt);
-            changed = checkNodeActivState(*node) || changed;
+            changed = checkNodeState(*node) || changed;
             node->attackers.clear();
             node->defenders.clear();
         });
@@ -114,7 +155,7 @@ namespace takeover {
                 supply += place->supplyIncome;
                 ultimate += place->ultimateIncome;
 
-                switch (getBuildPlaceType(*place)) {
+                switch (place->building) {
                 case SupplyBuildingType::Village: ++villages; break;
                 case SupplyBuildingType::Mine: ++mines; break;
                 case SupplyBuildingType::Obelisk: ++obelisks; break;
@@ -169,7 +210,7 @@ namespace takeover {
                 const std::shared_ptr<CombatantKey>& owner = squad.getOwner();
                 if (owner != nullptr && !chest->isCollected()) {
                     chest->collect(squad, *combatants_.getObject(owner.get()));
-                    onChestCollected(squad, *chest);
+                    display_->onChestCollected(squad, *chest);
                 }
 
                 return;
@@ -645,6 +686,48 @@ namespace takeover {
 
     // /----- ACTIONS -----/
 
+    std::shared_ptr<Squad> LevelLogic::makeSquad(const std::shared_ptr<CombatantKey>& owner, const ArmyStat& stat,
+                                                 const ArmyStatBonus& bonus) {
+        auto squad = std::make_shared<Squad>();
+        display_->onSquadMade(squad);
+
+        SquadDef def;
+        def.level = this;
+        def.owner = owner;
+        def.armyStat = &stat;
+        def.armyStatBonus = bonus;
+        squad->init(def);
+        display_->onSquadReady(*squad);
+
+        return squad;
+    }
+
+    std::shared_ptr<Squad> LevelLogic::createSquad(const std::shared_ptr<CombatantKey>& owner, const ArmyStat& stat,
+                                                   const ArmyStatBonus& bonus) {
+        std::shared_ptr<Squad> squad = makeSquad(owner, stat, bonus);
+        addSquad(squad);
+        return squad;
+    }
+
+    std::shared_ptr<Squad> LevelLogic::buyUnit(const ArmyStat* stat, KeyNode& node) {
+        Combatant* combatant = getCombatantByRace(stat->side);
+        if (combatant == nullptr)
+            return nullptr;
+
+        std::shared_ptr<Squad> squad = makeSquad(combatant->description, *stat, combatant->getArmyStatBonus(*stat));
+
+        if (!buySquad(squad, *combatant)) {
+            squad->dispose();
+            return nullptr;
+        }
+
+        display_->onSquadBought(*squad);
+        squad->enterNode(node);
+        squad->addXP(SquadBase::xpForLevel(node.getLevel()));
+
+        return squad;
+    }
+
     bool LevelLogic::buySquad(std::shared_ptr<Squad> squad, Combatant& combatant) {
         if (combatant.canBuy(*squad->getArmyStat())) {
             combatant.buySquad(*squad);
@@ -658,6 +741,8 @@ namespace takeover {
 
     void LevelLogic::buildSupplyBuilding(NodeContent& place, SupplyBuildingType type) {
         Combatant* owner = getLocationOwner(*place.nodeDescription);
+        owner->spendGold(owner->getSupplyCost(type));
+        display_->onSupplyBuilt(*owner, type);
         owner->buildSupplyBuilding(type);
         place.initBySupplyBuilding(type, owner);
         refreshAllIncomes();
@@ -678,11 +763,24 @@ namespace takeover {
         oldOwner->setKeyNodes(keyNodesOf(oldOwner->description.get()));
         resetBuildPlacesOf(node);
         checkMissionOver();
+        display_->onNodeCaptured(node);
     }
 
     void LevelLogic::resetBuildPlacesOf(KeyNode& node) {
-        for (NodeContent* place : buildPlacesAt(graphNode(node.nodeDescription.get())->locationNum))
-            resetBuildPlace(*place);
+        for (NodeContent* place : buildPlacesAt(graphNode(node.nodeDescription.get())->locationNum)) {
+            if (place->building != SupplyBuildingType::Empty) {
+                buildSupplyBuilding(*place, SupplyBuildingType::Empty);
+                display_->onBuildingRazed(*place);
+            }
+        }
+    }
+
+    bool LevelLogic::tryBuySupply(NodeContent& place, SupplyBuildingType type) {
+        if (place.building != SupplyBuildingType::Empty)
+            return false;
+
+        buildSupplyBuilding(place, type);
+        return true;
     }
 
     void LevelLogic::checkMissionOver() {
@@ -715,6 +813,8 @@ namespace takeover {
     }
 
     void LevelLogic::killSquad(Squad& squad) {
+        display_->onSquadKilled(squad);
+
         // Keep the squad alive until the end of this function.
         const std::shared_ptr<Squad> keep = squads_.getShared(&squad.getKey());
         Combatant* owner = getCombatantByRace(squad.getRace());
@@ -755,7 +855,7 @@ namespace takeover {
 
             for (const auto& [i, unit] : squad->getUnits()) {
                 if (point.getDistanceTo(unit->getPosition(), true) <= radius2) {
-                    const int damage = static_cast<int>(std::ceil((minPercent + as3::random() * spread) * unit->getMaxHP() / 100));
+                    const int damage = static_cast<int>(std::ceil((minPercent + kiln::as3::random() * spread) * unit->getMaxHP() / 100));
                     EffectList effects{std::make_shared<AttackEffect>(-1, "ATK_DISTANCE", damage)};
                     unit->receiveAttack(effects, -1);
                 }
@@ -828,7 +928,7 @@ namespace takeover {
                     // Giants hurl their victims away from themselves.
                     const double mass = std::sqrt(std::sqrt(unit->getAbilities().mass));
 
-                    if (attacker != nullptr && attacker->getAbilities().size == UnitSize::Gaint)
+                    if (attacker != nullptr && attacker->getAbilities().size == UnitSize::Giant)
                         unit->push(attacker->getPosition().angleTo(position), 15 / mass);
                     else
                         unit->push(area.position.angleTo(position), 13 / mass);
@@ -839,7 +939,7 @@ namespace takeover {
         });
 
         if (attacker != nullptr && attackerSquad != nullptr)
-            createSplashDamadgeEffectFrom(area, attackerSquad->getArmyStat());
+            display_->onSplash(area, attackerSquad->getArmyStat());
     }
 
     // /----- DISPOSE -----/

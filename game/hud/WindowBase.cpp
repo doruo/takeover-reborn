@@ -1,6 +1,6 @@
 #include "game/hud/WindowBase.h"
 
-#include "game/framework/Symbols.h"
+#include "engine/assets/Symbols.h"
 #include "game/hud/GamePanel.h"
 #include "game/level/Level.h"
 #include "game/sim/battle/Combatant.h"
@@ -13,47 +13,47 @@ namespace takeover {
 
     namespace {
 
-        std::shared_ptr<engine::MovieClip> shared(engine::DisplayObject* object) {
+        std::shared_ptr<kiln::MovieClip> shared(kiln::DisplayObject* object) {
             return object ?
-                std::dynamic_pointer_cast<engine::MovieClip>
+                std::dynamic_pointer_cast<kiln::MovieClip>
                 (object->shared_from_this()) : nullptr;
         }
 
         /// Nothing under the mouse in this part of the ring.
-        void ignoreMouse(engine::DisplayObject* object) {
+        void ignoreMouse(kiln::DisplayObject* object) {
 
             if (object == nullptr)
                 return;
 
             object->setMouseEnabled(false);
 
-            if (auto* container = dynamic_cast<engine::DisplayObjectContainer*>(object))
+            if (auto* container = dynamic_cast<kiln::DisplayObjectContainer*>(object))
                 container->setMouseChildren(false);
         }
 
     } // namespace
 
-    void showCenterPanel(engine::MovieClip& panel, const CenterPanelDef& def) {
+    void showCenterPanel(kiln::MovieClip& panel, const CenterPanelDef& def) {
 
         panel.gotoAndStop(def.statsOnRightSide ? "lbRight" : "lbLeft");
 
-        if (auto* ring = symbols::child(panel, "mcRing"))
+        if (auto* ring = kiln::symbols::child(panel, "mcRing"))
             ring->gotoAndStop(def.frame);
 
-        if (auto* caption = symbols::child<engine::TextField>(panel, "txtCaption"))
+        if (auto* caption = kiln::symbols::child<kiln::TextField>(panel, "txtCaption"))
             caption->setText(def.caption);
 
         const auto stat =
         [&](int value, const char* text, const char* icon, const char* stripe) {
 
             if (value > 0) {
-                symbols::setHtmlText(panel, text, "<FONT>+" + std::to_string(value) + "</FONT>");
+                kiln::symbols::setHtmlText(panel, text, "<FONT>+" + std::to_string(value) + "</FONT>");
             }
             else {
                 for (const char* name : {text, icon, stripe}) {
                     if (
                         auto* part =
-                        symbols::child<engine::DisplayObject>(panel, name)
+                        kiln::symbols::child<kiln::DisplayObject>(panel, name)
                     ) {
                         part->setVisible(false);
                     }
@@ -61,7 +61,7 @@ namespace takeover {
             }
 
             for (const char* name : {text, icon, stripe})
-                ignoreMouse(symbols::child<engine::DisplayObject>(panel, name));
+                ignoreMouse(kiln::symbols::child<kiln::DisplayObject>(panel, name));
         };
 
         // Gold income text
@@ -76,14 +76,14 @@ namespace takeover {
 
     // /----- WINDOW CONTENT MANAGER -----/
 
-    Combatant* WindowContentManager::owner() { return level_->getLocationOwner(*node_->nodeDescription); }
+    Combatant* WindowContentManager::owner() { return level_->battle().getLocationOwner(*node_->nodeDescription); }
 
-    std::shared_ptr<engine::DisplayObject> WindowContentManager::unitIcon(int buttonId) {
+    std::shared_ptr<kiln::DisplayObject> WindowContentManager::unitIcon(int buttonId) {
         Combatant* combatant = owner();
         const UnitType type = unit_types::fromInt(buttonId);
 
-        std::shared_ptr<engine::MovieClip> icon =
-            symbols::create(
+        std::shared_ptr<kiln::MovieClip> icon =
+            kiln::symbols::create(
                 SquadIcon::unitIconClass(
                     type,
                     combatant->getRace(),
@@ -217,7 +217,7 @@ namespace takeover {
     // /----- WINDOW BASE -----/
 
     WindowBase::WindowBase(WindowDef def) : def_(std::move(def)) {
-        window_ = symbols::create(def_.windowClass);
+        window_ = kiln::symbols::create(def_.windowClass);
         window_->setX(def_.position.x);
         window_->setY(def_.position.y);
         placeWindow();
@@ -249,12 +249,12 @@ namespace takeover {
 
         def_.content.reset();
 
-        UpdatableObject::customDispose();
+        kiln::UpdatableObject::customDispose();
     }
 
-    void WindowBase::showGold(engine::MovieClip* clip, int gold) {
+    void WindowBase::showGold(kiln::MovieClip* clip, int gold) {
         if (clip != nullptr) {
-            symbols::setHtmlText(
+            kiln::symbols::setHtmlText(
         *clip,
             "txtGold",
             std::to_string(gold)
@@ -281,17 +281,17 @@ namespace takeover {
 
     void WindowBase::decorate() {
 
-        if (auto* color = symbols::find(*window_, "mcPanel.mcColor"))
+        if (auto* color = kiln::symbols::find(*window_, "mcPanel.mcColor"))
             color->gotoAndStop(def_.panelColorFrame);
 
-        if (auto* center = symbols::child(*window_, "mcCenter"))
+        if (auto* center = kiln::symbols::child(*window_, "mcCenter"))
             showCenterPanel(*center, def_.center);
 
         if (auto* caption =
-            symbols::child<engine::DisplayObjectContainer>(*window_, "txtCaption")) {
+            kiln::symbols::child<kiln::DisplayObjectContainer>(*window_, "txtCaption")) {
 
             if (
-                auto* text = symbols::child<engine::TextField>(*caption, "text")
+                auto* text = kiln::symbols::child<kiln::TextField>(*caption, "text")
             ) {
                 text->setHtmlText(def_.text);
                 text->setMouseEnabled(false);
@@ -310,16 +310,16 @@ namespace takeover {
 
         for (const auto& [name, title] : titles) {
             if (auto* block =
-                symbols::child<engine::DisplayObject>(*window_, name)) {
+                kiln::symbols::child<kiln::DisplayObject>(*window_, name)) {
 
-                symbols::setHtmlText(
+                kiln::symbols::setHtmlText(
                     *block, "text", title
                 );
             }
         }
     }
 
-    Button& WindowBase::addButton(engine::MovieClip* movie, int id) {
+    Button& WindowBase::addButton(kiln::MovieClip* movie, int id) {
 
         auto button = std::make_shared<Button>(
             ButtonDef::make(
@@ -346,16 +346,16 @@ namespace takeover {
 
     Button& WindowBase::addUnitButton(int slot, int typeId) {
 
-        engine::MovieClip* image = symbols::child(*window_, "butUnit" + std::to_string(slot));
+        kiln::MovieClip* image = kiln::symbols::child(*window_, "butUnit" + std::to_string(slot));
 
         Button& button = addButton(image, typeId);
 
         showGold(
-            symbols::child(*image, "mcGold"),
+            kiln::symbols::child(*image, "mcGold"),
             def_.content->price(typeId)
         );
 
-        if (auto* back = symbols::child(*image, "mcBack")) {
+        if (auto* back = kiln::symbols::child(*image, "mcBack")) {
             back->gotoAndStop(def_.panelColorFrame);
             back->addChild(def_.content->unitIcon(typeId));
         }
@@ -364,11 +364,11 @@ namespace takeover {
     }
 
     void WindowBase::addUpgradeButton() {
-        engine::MovieClip* image = symbols::child(*window_, "butUpgrade");
+        kiln::MovieClip* image = kiln::symbols::child(*window_, "butUpgrade");
 
         addButton(image, BUT_ID_UPGRADE);
         showGold(
-            symbols::child(
+            kiln::symbols::child(
                 *image,
                 "mcGoldBlock"
             ),
@@ -378,12 +378,12 @@ namespace takeover {
 
     void WindowBase::showLocked(Button& button, bool locked) {
         if (auto* message =
-            symbols::child<engine::DisplayObject>(*button.image(), "mcLockMessage")) {
+            kiln::symbols::child<kiln::DisplayObject>(*button.image(), "mcLockMessage")) {
             message->setVisible(locked);
         }
 
         if (auto* gold =
-            symbols::child<engine::DisplayObject>(*button.image(), "mcGoldBlock")) {
+            kiln::symbols::child<kiln::DisplayObject>(*button.image(), "mcGoldBlock")) {
             gold->setVisible(!locked);
         }
     }
@@ -392,7 +392,7 @@ namespace takeover {
 
         ultimate_ = std::make_shared<USpellButton>(
             ButtonDef::make(
-                shared(symbols::child(*window_, "butSpell")),
+                shared(kiln::symbols::child(*window_, "butSpell")),
                 std::nullopt, BUT_ID_ULTIMATE_SPELL
             )
         );
@@ -406,7 +406,7 @@ namespace takeover {
 
     Button& WindowBase::addBuildButton(int slot, int typeId) {
 
-        engine::MovieClip* image = symbols::child(
+        kiln::MovieClip* image = kiln::symbols::child(
             *window_,
             "butBuild" + std::to_string(slot)
         );
@@ -414,7 +414,7 @@ namespace takeover {
         Button& button = addButton(image, typeId);
 
         showGold(
-            symbols::child(*image, "mcGoldBlock"),
+            kiln::symbols::child(*image, "mcGoldBlock"),
             def_.content->price(typeId)
         );
 
@@ -423,7 +423,7 @@ namespace takeover {
 
     Button& WindowBase::addDestroyButton() {
         return addButton(
-            symbols::child(
+            kiln::symbols::child(
                 *window_,
                 "butDestroy"
             ),

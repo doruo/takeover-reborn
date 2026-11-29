@@ -1,5 +1,4 @@
-// BattleScreen.h - the screen hosting a battle (original: gui/BattleScreen,
-// gui/BattlePauseScreen and gui/HelpScreen).
+// BattleScreen.h - the screen hosting a battle.
 //
 // It builds the GameBattle for the chosen mission, shows the tutorial panel
 // on the first two missions, opens the pause menu (resume, restart, quit
@@ -11,7 +10,7 @@
 
 #include <memory>
 
-namespace engine {
+namespace kiln {
     class TextField;
 }
 
@@ -20,14 +19,14 @@ namespace takeover {
     class GameBattle;
     class Level;
 
-    /// The pause menu (original: gui/BattlePauseScreen).
+    /// The pause menu.
     class BattlePauseScreen : public GameScreen {
     public:
         explicit BattlePauseScreen(std::shared_ptr<ScreenDef> def);
 
-        Signal<> signalResume;  ///< Original: _SafeStr_3611.
-        Signal<> signalRestart; ///< Original: _SafeStr_750.
-        Signal<> signalQuit;    ///< Original: _SafeStr_753.
+        kiln::Signal<> signalResume;
+        kiln::Signal<> signalRestart;
+        kiln::Signal<> signalQuit;
 
     protected:
         void customDispose() override;
@@ -35,20 +34,20 @@ namespace takeover {
         void disposeButtonsBlock() override;
 
     private:
-        void initQuestion();    ///< _SafeStr_3679
-        void disposeQuestion(); ///< _SafeStr_3677
+        void initQuestion();
+        void disposeQuestion();
 
-        /// Asks "really?". Yes dispatches `onYes` (original: _SafeStr_3671).
-        void ask(const std::string& message, Signal<>* onYes);
-        void closeQuestion();   ///< _SafeStr_3678
+        /// Asks "really?". Yes dispatches `onYes`.
+        void ask(const std::string& message, kiln::Signal<>* onYes);
+        void closeQuestion();
 
-        std::shared_ptr<engine::MovieClip> question_; ///< scrYesVsNoClass (original: _SafeStr_3664).
-        std::shared_ptr<Button> no_;                  ///< Original: _SafeStr_3666.
-        std::shared_ptr<Button> yes_;                 ///< Original: _SafeStr_3665.
-        Signal<>* pendingYes_ = nullptr;              ///< Original: _SafeStr_3670.
+        std::shared_ptr<kiln::MovieClip> question_; ///< scrYesVsNoClass.
+        std::shared_ptr<Button> no_;
+        std::shared_ptr<Button> yes_;
+        kiln::Signal<>* pendingYes_ = nullptr;
     };
 
-    /// The tutorial panel of missions 1 and 2 (original: gui/HelpScreen).
+    /// The tutorial panel of missions 1 and 2.
     class HelpScreen : public GameScreen {
     public:
         static constexpr int BUT_SWITCH = 1;
@@ -65,16 +64,16 @@ namespace takeover {
         void onButtonClick(Button* button) override;
 
     private:
-        void showPanel(bool show); ///< _SafeStr_3685
-        void onTutorialEvent(const std::string& eventId); ///< _SafeStr_3689
+        void showPanel(bool show);
+        void onTutorialEvent(const std::string& eventId);
         void onTutorial1Event(const std::string& eventId);
         void onTutorial2Event(const std::string& eventId);
 
-        int levelId_;                                 ///< Original: _SafeStr_3682.
-        engine::MovieClip* panel_ = nullptr;          ///< scrTutorialClass (original: _SafeStr_3683).
-        std::shared_ptr<engine::MovieClip> text_;     ///< Tutorial<N>TextClass (original: _SafeStr_3681).
-        engine::TextField* switchText_ = nullptr;     ///< Original: _SafeStr_3684.
-        bool shown_ = false;                          ///< Original: _SafeStr_3686.
+        int levelId_;
+        kiln::MovieClip* panel_ = nullptr;          ///< scrTutorialClass.
+        std::shared_ptr<kiln::MovieClip> text_;     ///< Tutorial<N>TextClass.
+        kiln::TextField* switchText_ = nullptr;
+        bool shown_ = false;
     };
 
     class BattleScreen : public GameScreen {
@@ -82,13 +81,13 @@ namespace takeover {
         BattleScreen(int levelNum, std::shared_ptr<GameScreenDef> def);
         ~BattleScreen() override;
 
-        Signal<BattleScreen*> signalReady;                         ///< The battle is over (original: _SafeStr_769).
-        Signal<std::shared_ptr<MissionResult>> signalMissionOver;  ///< After the delay (original: _SafeStr_767).
-        Signal<> signalRestart;                                    ///< Original: _SafeStr_750.
-        Signal<> signalQuit;                                       ///< Original: _SafeStr_753.
-        Signal<bool> signalEnableLogo;                             ///< Paused or not (original: _SafeStr_760).
+        kiln::Signal<BattleScreen*> signalReady;                         ///< The battle is over.
+        kiln::Signal<std::shared_ptr<MissionResult>> signalMissionOver;  ///< After the delay.
+        kiln::Signal<> signalRestart;
+        kiln::Signal<> signalQuit;
+        kiln::Signal<bool> signalEnableLogo;                             ///< Paused or not.
 
-        /// Reports the end of the mission after `seconds` (original: _SafeStr_752).
+        /// Reports the end of the mission after `seconds`.
         void setStartDelay(double seconds) { endDelay_ = seconds; }
 
         void update(double timeElapsed) override;
@@ -99,27 +98,27 @@ namespace takeover {
         void disposeVisualBlock() override;
 
     private:
-        void createBattle(); ///< _SafeStr_1199
-        void destroyBattle(); ///< _SafeStr_1150
-        void onMenu();        ///< _SafeStr_3607
-        void onRestart() { signalRestart.dispatch(); } ///< _SafeStr_738
-        void onQuit();        ///< _SafeStr_740
-        void onResume();      ///< _SafeStr_3609
-        void closePause();    ///< _SafeStr_3605
-        void onStatsChanged(Level* level); ///< _SafeStr_3608
-        void onMissionOver(std::shared_ptr<MissionResult> result); ///< _SafeStr_735
+        void createBattle();
+        void destroyBattle();
+        void onMenu();
+        void onRestart() { signalRestart.dispatch(); }
+        void onQuit();
+        void onResume();
+        void closePause();
+        void onStatsChanged(Level* level);
+        void onMissionOver(std::shared_ptr<MissionResult> result);
 
-        int levelNum_;                               ///< Original: _SafeStr_3475.
-        std::shared_ptr<GameScreenDef> gameDef_;     ///< Original: _SafeStr_839.
-        double playTime_ = 0;                        ///< Original: _SafeStr_3600.
-        std::shared_ptr<engine::Sprite> content_;    ///< Original: _SafeStr_674.
-        std::shared_ptr<GameBattle> battle_;         ///< Original: _SafeStr_3596.
-        std::shared_ptr<HelpScreen> help_;           ///< Original: _SafeStr_3599.
-        std::shared_ptr<BattlePauseScreen> pause_;   ///< Original: _SafeStr_3597.
-        std::shared_ptr<MissionResult> result_;      ///< Original: _SafeStr_3601.
-        double endDelay_ = 0;                        ///< Original: _SafeStr_3598.
-        int enemiesDestroyed_ = 0;                   ///< Original: _SafeStr_3603.
-        int strongholdsCaptured_ = 0;                ///< Original: _SafeStr_3604.
+        int levelNum_;
+        std::shared_ptr<GameScreenDef> gameDef_;
+        double playTime_ = 0;
+        std::shared_ptr<kiln::Sprite> content_;
+        std::shared_ptr<GameBattle> battle_;
+        std::shared_ptr<HelpScreen> help_;
+        std::shared_ptr<BattlePauseScreen> pause_;
+        std::shared_ptr<MissionResult> result_;
+        double endDelay_ = 0;
+        int enemiesDestroyed_ = 0;
+        int strongholdsCaptured_ = 0;
     };
 
 } // namespace takeover

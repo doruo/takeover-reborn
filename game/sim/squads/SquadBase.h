@@ -1,5 +1,5 @@
 // SquadBase.h - a group of soldiers sharing morale, experience and a
-// formation (original: _SafePkg_868/_SafeCls_971).
+// formation.
 #pragma once
 
 #include "game/sim/abilities/Morale.h"
@@ -23,7 +23,35 @@ namespace takeover {
 
     class SquadBase : public BaseObject {
     public:
-        static constexpr double UNIT_SPACING = 14; ///< _SafeStr_1035
+        /// What the display wants to know about a squad. Nothing in here may
+        /// change the game.
+        class Observer {
+        public:
+            virtual ~Observer() = default;
+            virtual void onUnitCreated(int /*index*/, const std::shared_ptr<Unit>& /*unit*/) {} ///< Before its init.
+            virtual void onUnitReady(int /*index*/) {}  ///< After its init.
+            virtual void onUpdated(double /*dt*/) {}
+            virtual void onActionChanged() {}
+            virtual void onMoraleChanged() {}
+            virtual void onLevelUp(int /*level*/) {}
+            virtual void onStateChange(int /*state*/) {} ///< Before the squad enters `state`.
+            virtual void onStartBattle() {}
+            virtual void onAllDead() {}
+            virtual void onAtPosition() {}
+            virtual void onDispose() {}
+        };
+
+        /// Set before init(). The observer must outlive the squad or detach.
+        void setObserver(Observer* observer) { observer_ = observer; }
+
+        /// Tells the observer, if any.
+        template <typename... Params, typename... Args>
+        void notify(void (Observer::*event)(Params...), Args... args) {
+            if (observer_ != nullptr)
+                (observer_->*event)(args...);
+        }
+
+        static constexpr double UNIT_SPACING = 14;
 
         // Formations: offsets of the soldiers behind the leader (x back, y side).
         static const std::vector<Point2D> FORMATION_3x3;
@@ -34,118 +62,118 @@ namespace takeover {
         static const std::vector<Point2D> FORMATION_3;
         static const std::vector<Point2D> FORMATION_1;
 
-        static const std::vector<Point2D>& formationFor(int unitCount); ///< _SafeStr_1031
-        static int levelForXp(double xp);  ///< _SafeStr_1026
-        static double xpForLevel(int level); ///< _SafeStr_1027
+        static const std::vector<Point2D>& formationFor(int unitCount);
+        static int levelForXp(double xp);
+        static double xpForLevel(int level);
 
         SquadBase() = default;
 
         // /----- IDENTITY AND STATS -----/
 
         [[nodiscard]] Race getRace() const;
-        [[nodiscard]] const ArmyStat* getArmyStat() const { return stat_; } ///< _SafeStr_1044
-        [[nodiscard]] UnitType getUnitType() const;                       ///< _SafeStr_1048
-        [[nodiscard]] const std::shared_ptr<CombatantKey>& getOwner() const { return owner_; } ///< _SafeStr_1030
-        [[nodiscard]] KeyNode* getKeyNode() const { return keyNode_; }   ///< _SafeStr_1046
-        [[nodiscard]] SquadRole getRole() const;                         ///< _SafeStr_1080
-        [[nodiscard]] bool isMechanism() const { return getMainUnit()->isMechanism(); } ///< _SafeStr_863
+        [[nodiscard]] const ArmyStat* getArmyStat() const { return stat_; }
+        [[nodiscard]] const ArmyStatBonus& getArmyStatBonus() const { return bonus_; }
+        [[nodiscard]] UnitType getUnitType() const;
+        [[nodiscard]] const std::shared_ptr<CombatantKey>& getOwner() const { return owner_; }
+        [[nodiscard]] KeyNode* getKeyNode() const { return keyNode_; }
+        [[nodiscard]] SquadRole getRole() const;
+        [[nodiscard]] bool isMechanism() const { return getMainUnit()->isMechanism(); }
 
         // /----- UNITS -----/
 
-        [[nodiscard]] const std::map<int, std::shared_ptr<Unit>>& getUnits() const { return units_; } ///< _SafeStr_1004
-        [[nodiscard]] int getUnitCount() const { return static_cast<int>(formation_.size()); } ///< _SafeStr_995
-        /// The first living soldier, or the first one (original: getMainUnit).
+        [[nodiscard]] const std::map<int, std::shared_ptr<Unit>>& getUnits() const { return units_; }
+        [[nodiscard]] int getUnitCount() const { return static_cast<int>(formation_.size()); }
+        /// The first living soldier, or the first one.
         [[nodiscard]] Unit* getMainUnit() const;
-        [[nodiscard]] int getMaxHP() const { return maxHP_; }  ///< _SafeStr_1037
-        [[nodiscard]] int getHP() const { return currentHP_; } ///< _SafeStr_1051
-        [[nodiscard]] double hpFactor() const { return static_cast<double>(currentHP_) / maxHP_; } ///< _SafeStr_1069
-        [[nodiscard]] bool hpChanged() const { return previousHP_ != currentHP_; } ///< _SafeStr_1078
-        void stopAll();                        ///< _SafeStr_1064
+        [[nodiscard]] int getMaxHP() const { return maxHP_; }
+        [[nodiscard]] int getHP() const { return currentHP_; }
+        [[nodiscard]] double hpFactor() const { return static_cast<double>(currentHP_) / maxHP_; }
+        [[nodiscard]] bool hpChanged() const { return previousHP_ != currentHP_; }
+        void stopAll();
         void moveTo(double x, double y);       ///< Teleports every soldier.
         void increaseSpeed(double factor, double seconds);
 
-        /// Puts the soldiers' destinations in formation around `point` (original: _SafeStr_1050).
+        /// Puts the soldiers' destinations in formation around `point`.
         void setFormationTarget(const Point2D& point);
 
-        /// Pulls the soldiers back into formation around the leader (original: _SafeStr_1082).
+        /// Pulls the soldiers back into formation around the leader.
         void keepFormation();
-        [[nodiscard]] bool isNear(const Point2D& point, double radius) const; ///< _SafeStr_866
+        [[nodiscard]] bool isNear(const Point2D& point, double radius) const;
 
         // /----- MORALE -----/
 
-        [[nodiscard]] Morale& getMorale() const { return *morale_; } ///< _SafeStr_1060
-        [[nodiscard]] MoraleStatus getMoraleStatus() const { return morale_->getStatus(); } ///< _SafeStr_1076
-        [[nodiscard]] double moraleRatio() const { return morale_->ratio(); } ///< _SafeStr_1033
-        [[nodiscard]] const std::shared_ptr<CombatantKey>& getLastAttackerOwner() const { return lastAttackerOwner_; } ///< _SafeStr_1049
-        [[nodiscard]] std::optional<SquadState> getActionState() const { return actionState_; } ///< _SafeStr_1066
-        virtual void onActionStatusUpdated() {}
+        [[nodiscard]] Morale& getMorale() const { return *morale_; }
+        [[nodiscard]] MoraleStatus getMoraleStatus() const { return morale_->getStatus(); }
+        [[nodiscard]] double moraleRatio() const { return morale_->ratio(); }
+        [[nodiscard]] const std::shared_ptr<CombatantKey>& getLastAttackerOwner() const { return lastAttackerOwner_; }
+        [[nodiscard]] std::optional<SquadState> getActionState() const { return actionState_; }
         virtual void moraleChanged(MoraleStatus) {}
 
         // /----- EXPERIENCE -----/
 
-        [[nodiscard]] int getLevel() const { return levelForXp(xp_); } ///< _SafeStr_999
+        [[nodiscard]] int getLevel() const { return levelForXp(xp_); }
         [[nodiscard]] double getXp() const { return xp_; }
         void addXP(double xp);
-        virtual void makelevelUP(int level);
+        void levelUp(int level);
 
         // /----- SPELLS -----/
 
-        /// Heals wounded soldiers, then brings dead ones back (original: _SafeStr_865).
+        /// Heals wounded soldiers, then brings dead ones back.
         void heal(int amount);
-        bool enchant(const Point2D& point, double radius, double seconds, int resistPercent); ///< _SafeStr_1065
-        void killAll();                                                         ///< _SafeStr_1025
-        void terrify();                                                         ///< _SafeStr_1045
-        bool setSpellDefence(const Point2D& point, double radius);              ///< _SafeStr_1036
-        void makeHeroic();                                                      ///< _SafeStr_870
-        bool setDamageFactor(const Point2D& point, double radius, double factor); ///< _SafeStr_1042
-        [[nodiscard]] bool isKilledBySpell() const { return killed_; }          ///< _SafeStr_1003
+        bool enchant(const Point2D& point, double radius, double seconds, int resistPercent);
+        void killAll();
+        void terrify();
+        bool setSpellDefence(const Point2D& point, double radius);
+        void makeHeroic();
+        bool setDamageFactor(const Point2D& point, double radius, double factor);
+        [[nodiscard]] bool isKilledBySpell() const { return killed_; }
 
         void customUpdate(double dt) override;
         void customDispose() override;
 
     protected:
-        SquadBase& init(std::shared_ptr<CombatantKey> owner, const ArmyStat& stat, const ArmyStatBonus& bonus); ///< _SafeStr_1017
+        SquadBase& init(std::shared_ptr<CombatantKey> owner, const ArmyStat& stat, const ArmyStatBonus& bonus);
 
-        /// Creates soldier `index` (overridden by the presentation squad).
-        virtual std::shared_ptr<Unit> createUnit(int index);
+        /// Creates soldier `index`.
+        std::shared_ptr<Unit> createUnit(int index);
         virtual void registryUnitEvents(Unit& unit);
-        virtual void beforeDispose() {} ///< _SafeStr_1013
-        void updateMorale(double dt);   ///< _SafeStr_1012
-        void initMorale();              ///< _SafeStr_1010
-        void disposeMorale();           ///< _SafeStr_1021
-        void initXp(int unitCount);     ///< _SafeStr_1008
-        [[nodiscard]] Unit* findDeadUnit() const;    ///< _SafeStr_1022
-        [[nodiscard]] Unit* findWoundedUnit() const; ///< _SafeStr_1011
-        static void moveUnitTowards(Unit& unit, double x, double y, double step); ///< _SafeStr_1023
-        static std::vector<Point2D> toPolar(const std::vector<Point2D>& formation, int count); ///< _SafeStr_1018
+        void updateMorale(double dt);
+        void initMorale();
+        void disposeMorale();
+        void initXp(int unitCount);
+        [[nodiscard]] Unit* findDeadUnit() const;
+        [[nodiscard]] Unit* findWoundedUnit() const;
+        static void moveUnitTowards(Unit& unit, double x, double y, double step);
+        static std::vector<Point2D> toPolar(const std::vector<Point2D>& formation, int count);
         [[nodiscard]] Unit* unitAt(int index) const { return units_.at(index).get(); }
 
-        // Event handlers (original names in comments).
-        void onUnitAttacks(int, BaseObject*, const std::any&); ///< _SafeStr_1016
-        void onUnitHit(int, BaseObject*, const std::any& attackerId); ///< _SafeStr_1014
-        void onAttackDone(int, BaseObject*, const std::any&);  ///< _SafeStr_1007
-        void forwardEvent(int type, BaseObject*, const std::any& data); ///< _SafeStr_1015
-        virtual void onChangeMorale(int, BaseObject*, const std::any& status);
+        // Event handlers.
+        void onUnitAttacks(int, BaseObject*, const std::any&);
+        void onUnitHit(int, BaseObject*, const std::any& attackerId);
+        void onAttackDone(int, BaseObject*, const std::any&);
+        void forwardEvent(int type, BaseObject*, const std::any& data);
+        void onChangeMorale(int, BaseObject*, const std::any& status);
 
-        double xpPerAttack_ = 0;     ///< Original: _SafeStr_1002.
-        double xp_ = 0;              ///< Original: _SafeStr_984.
-        std::map<int, std::shared_ptr<Unit>> units_; ///< Original: _SafeStr_974.
-        int maxHP_ = 0;              ///< Original: _SafeStr_976.
-        double targetY_ = 0;         ///< Original: _SafeStr_986.
-        double targetX_ = 0;         ///< Original: _SafeStr_989.
-        double direction_ = 0;       ///< Original: _SafeStr_988.
-        int previousHP_ = 0;         ///< Original: _SafeStr_992.
-        std::optional<SquadState> previousActionState_; ///< Original: _SafeStr_983.
-        KeyNode* keyNode_ = nullptr; ///< Its stronghold (original: _SafeStr_981).
-        std::shared_ptr<CombatantKey> owner_;             ///< Original: _SafeStr_982.
-        std::shared_ptr<CombatantKey> lastAttackerOwner_; ///< Original: _SafeStr_979.
-        std::shared_ptr<Morale> morale_; ///< Original: _SafeStr_973.
-        std::vector<Point2D> formation_; ///< Polar offsets (angle, distance) (original: _SafeStr_987).
-        int currentHP_ = 0;              ///< Original: _SafeStr_975.
-        std::optional<SquadState> actionState_; ///< Original: _SafeStr_980.
-        ArmyStatBonus bonus_;            ///< Original: _SafeStr_985.
-        const ArmyStat* stat_ = nullptr; ///< Original: _SafeStr_977.
-        bool killed_ = false;            ///< Original: _SafeStr_1003.
+        Observer* observer_ = nullptr;
+        double xpPerAttack_ = 0;
+        double xp_ = 0;
+        std::map<int, std::shared_ptr<Unit>> units_;
+        int maxHP_ = 0;
+        double targetY_ = 0;
+        double targetX_ = 0;
+        double direction_ = 0;
+        int previousHP_ = 0;
+        std::optional<SquadState> previousActionState_;
+        KeyNode* keyNode_ = nullptr; ///< Its stronghold.
+        std::shared_ptr<CombatantKey> owner_;
+        std::shared_ptr<CombatantKey> lastAttackerOwner_;
+        std::shared_ptr<Morale> morale_;
+        std::vector<Point2D> formation_; ///< Polar offsets (angle, distance).
+        int currentHP_ = 0;
+        std::optional<SquadState> actionState_;
+        ArmyStatBonus bonus_;
+        const ArmyStat* stat_ = nullptr;
+        bool killed_ = false;
     };
 
 } // namespace takeover

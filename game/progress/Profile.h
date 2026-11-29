@@ -1,8 +1,6 @@
-// Profile.h - one save slot: the three campaigns and the badges
-// (original: progress/Profile).
+// Profile.h - one save slot: the three campaigns and the badges.
 #pragma once
 
-#include "game/framework/storage/ByteArray.h"
 #include "game/progress/Badges.h"
 #include "game/progress/CompanyProgress.h"
 
@@ -21,20 +19,18 @@ namespace takeover {
         void setEnabled(bool enabled) { enabled_ = enabled; }
         [[nodiscard]] Badges& badges() { return *badges_; }
 
-        [[nodiscard]] CompanyProgress& company(int id) { return companies_[static_cast<std::size_t>(id)]; } ///< _SafeStr_3487
+        [[nodiscard]] CompanyProgress& company(int id) { return companies_[static_cast<std::size_t>(id)]; }
         [[nodiscard]] CompanyProgress& selectedCompany() { return *selected_; }
-        void selectCompany(int id); ///< _SafeStr_763
+        void selectCompany(int id);
 
         /// Updates the per-campaign badges' metrics.
         void checkLevelBadges();
 
-        /// Records a mission result. Returns the XP earned (original: _SafeStr_764).
+        /// Records a mission result. Returns the XP earned.
         double addMissionResult(const LevelProgress& result, const LevelInfo& level);
-        [[nodiscard]] int missionXp(const LevelInfo& level) const; ///< _SafeStr_3506
+        [[nodiscard]] int missionXp(const LevelInfo& level) const;
 
         void reset();
-        void serialize(ByteArray& data) const;
-        void deserialize(ByteArray& data);
 
     private:
         bool enabled_ = false;

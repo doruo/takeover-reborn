@@ -1,6 +1,6 @@
 #include "game/media/SoundConst.h"
 
-#include "game/framework/core/As3.h"
+#include "engine/core/As3.h"
 
 namespace takeover {
 
@@ -86,7 +86,7 @@ namespace takeover {
         return sounds;
     }
 
-    std::shared_ptr<engine::SoundChannel> SoundConst::play(int id) {
+    std::shared_ptr<kiln::SoundChannel> SoundConst::play(int id) {
         if (id < 0)
             return nullptr;
 
@@ -104,8 +104,11 @@ namespace takeover {
         return channel;
     }
 
-    std::shared_ptr<engine::SoundChannel> SoundConst::playRandom(std::initializer_list<int> ids) {
-        const auto index = static_cast<std::size_t>(std::floor(as3::random() * static_cast<double>(ids.size())));
+    std::shared_ptr<kiln::SoundChannel> SoundConst::playRandom(const std::vector<int>& ids) {
+        if (ids.size() < 2)
+            return ids.empty() ? nullptr : play(ids.front());
+
+        const auto index = static_cast<std::size_t>(std::floor(kiln::as3::cosmeticRandom() * static_cast<double>(ids.size())));
         return play(*(ids.begin() + index));
     }
 

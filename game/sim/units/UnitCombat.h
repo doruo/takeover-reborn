@@ -1,5 +1,4 @@
-// UnitCombat.h - how a soldier fights its target (original:
-// _SafePkg_805/_SafeStr_2642).
+// UnitCombat.h - how a soldier fights its target.
 //
 // A table-driven state machine. Each frame the distance to the target
 // becomes an event ("in melee range", "in shooting range", "out of
@@ -27,83 +26,86 @@ namespace takeover {
     class UnitCombat : public BaseObject {
     public:
         // Events, by priority.
-        static constexpr int EV_IN_MELEE_RANGE = 10;     ///< _SafeStr_2898
-        static constexpr int EV_OUT_OF_MELEE_RANGE = 11; ///< _SafeStr_2901
-        static constexpr int EV_IN_SHOOTING_RANGE = 50;  ///< _SafeStr_2900
-        static constexpr int EV_OUT_OF_RANGE = 51;       ///< _SafeStr_2899
-        static constexpr int EV_SHOOT = 90;              ///< _SafeStr_2906
-        static constexpr int EV_MELEE_DONE = 100;        ///< _SafeStr_2909
-        static constexpr int EV_SHOT_DONE = 101;         ///< _SafeStr_2910
-        static constexpr int EV_STRIKE = 150;            ///< _SafeStr_2907
+        static constexpr int EV_IN_MELEE_RANGE = 10;
+        static constexpr int EV_OUT_OF_MELEE_RANGE = 11;
+        static constexpr int EV_IN_SHOOTING_RANGE = 50;
+        static constexpr int EV_OUT_OF_RANGE = 51;
+        static constexpr int EV_SHOOT = 90;
+        static constexpr int EV_MELEE_DONE = 100;
+        static constexpr int EV_SHOT_DONE = 101;
+        static constexpr int EV_STRIKE = 150;
 
         // States.
-        static constexpr int IDLE = 0;     ///< _SafeStr_2911
-        static constexpr int APPROACH = 1; ///< _SafeStr_2884
-        static constexpr int MELEE = 2;    ///< _SafeStr_2887
-        static constexpr int RANGED = 3;   ///< _SafeStr_2885
-        static constexpr int WAIT = 4;     ///< _SafeStr_2890
+        static constexpr int IDLE = 0;
+        static constexpr int APPROACH = 1;
+        static constexpr int MELEE = 2;
+        static constexpr int RANGED = 3;
+        static constexpr int WAIT = 4;
 
         explicit UnitCombat(Unit* unit);
 
-        /// The unit was hit by `attackerId`: maybe fight back (original: _SafeStr_2678).
+        /// The unit was hit by `attackerId`: maybe fight back.
         void onAttackedBy(int attackerId);
-        void startApproach();                  ///< _SafeStr_2673
-        void setTarget(int targetId) { targetId_ = targetId; } ///< _SafeStr_2677
-        void attackTarget(int targetId);       ///< _SafeStr_2680
+        void startApproach();
+        void setTarget(int targetId) { targetId_ = targetId; }
+        void attackTarget(int targetId);
         void reset();
-        [[nodiscard]] bool isApproaching() const { return state_ == APPROACH; } ///< _SafeStr_2674
-        /// The target if it is still alive (original: _SafeStr_2667).
+        [[nodiscard]] bool isApproaching() const { return state_ == APPROACH; }
+        /// The target if it is still alive.
         [[nodiscard]] static ITarget* getLiveTarget(int id);
-        [[nodiscard]] int getTargetId() const { return targetId_; }    ///< _SafeStr_2645
-        [[nodiscard]] std::optional<TargetType> getTargetType() const { return targetType_; } ///< _SafeStr_2679
+        [[nodiscard]] int getTargetId() const { return targetId_; }
+        [[nodiscard]] std::optional<TargetType> getTargetType() const { return targetType_; }
 
         void customUpdate(double dt) override;
         void customDispose() override;
 
     private:
-        void updateApproach(double dt, ITarget& target); ///< _SafeStr_2913
-        void processPendingEvent();                      ///< _SafeStr_2916
-        void updateRanged(double dt, int targetId);      ///< _SafeStr_2925
-        void updateMelee(double dt, ITarget& target);    ///< _SafeStr_2924
-        void checkShotDone();   ///< _SafeStr_2895
-        void checkMeleeDone();  ///< _SafeStr_2905
-        void tryStrike();       ///< _SafeStr_2902
-        void tryShoot();        ///< _SafeStr_2903
-        void enterApproach();   ///< _SafeStr_2922
-        void enterRanged();     ///< _SafeStr_2915
-        void startShotAnimation();   ///< _SafeStr_2926
-        void enterMelee();      ///< _SafeStr_2914
-        void startStrikeAnimation(); ///< _SafeStr_2923
-        [[nodiscard]] int rangeEvent(const ITarget& target) const; ///< _SafeStr_2908
-        void resetPursuit();    ///< _SafeStr_2919
-        void handleEvent(int event); ///< _SafeStr_1540
-        void onEnterState(int state); ///< _SafeStr_2927
-        void onExitState(int state);  ///< _SafeStr_2921
-        void stopFight();       ///< _SafeStr_2904
-        void buildTransitions();      ///< _SafeStr_2917
-        [[nodiscard]] bool isTargetFightingMe(int targetId) const; ///< _SafeStr_2920
-        void setState(int state);     ///< _SafeStr_743
-        void addTransition(int from, int event, int to, void (UnitCombat::*action)()); ///< _SafeStr_822
-        void addPursuit(int amount);  ///< _SafeStr_2918
-        void postEvent(int event);    ///< _SafeStr_1506
+        void updateApproach(double dt, ITarget& target);
+        void processPendingEvent();
+        void updateRanged(double dt, int targetId);
+        void updateMelee(double dt, ITarget& target);
+        void checkShotDone();
+        void checkMeleeDone();
+        void tryStrike();
+        void tryShoot();
+        void enterApproach();
+        void enterRanged();
+        void startShotAnimation();
+        void enterMelee();
+        void startStrikeAnimation();
+        [[nodiscard]] int rangeEvent(const ITarget& target) const;
+        void resetPursuit();
+        void handleEvent(int event);
+        void onEnterState(int state);
+        void onExitState(int state);
+        void stopFight();
+        void buildTransitions();
+        [[nodiscard]] bool isTargetFightingMe(int targetId) const;
+        void setState(int state);
+        void addTransition(int from, int event, int to, void (UnitCombat::*action)());
+        void addPursuit(int amount);
+        void postEvent(int event);
 
         struct Transition {
             int from, event, to;
             void (UnitCombat::*action)();
         };
 
-        Unit* unit_;                    ///< Original: _SafeStr_2881.
-        double previousAttackTime_ = 0; ///< Original: _SafeStr_2883.
-        int targetId_ = -1;             ///< Original: _SafeStr_2888.
+        Unit* unit_;
+        double previousAttackTime_ = 0;
+        int targetId_ = -1;
         std::vector<Transition> transitions_;
-        std::optional<TargetType> targetType_; ///< Original: _SafeStr_2897.
-        int state_ = IDLE;              ///< Original: _SafeStr_1116.
-        int pendingEvent_ = 0;          ///< Original: _SafeStr_1491.
-        double hitTime_ = 0;            ///< When the blow lands in the animation (original: m_animAttackSpeed2).
-        double animationLength_ = 0;    ///< Original: _SafeStr_2889.
-        double timeOutOfAttack_ = 0;    ///< Original: _SafeStr_2886.
-        double attackTime_ = 0;         ///< Original: _SafeStr_2882.
-        double approachTime_ = 0;       ///< Original: _SafeStr_2896 (never reset, as the original).
+        std::optional<TargetType> targetType_;
+        int state_ = IDLE;
+        int pendingEvent_ = 0;
+        /// Starts attack animation `attack` and returns its length.
+        double playAttack(int attack, double period);
+
+        double hitTime_ = 0;            ///< When the blow lands in the animation.
+        double animationLength_ = 0;
+        double timeOutOfAttack_ = 0;
+        double attackTime_ = 0;
+        double approachTime_ = 0;
     };
 
 } // namespace takeover

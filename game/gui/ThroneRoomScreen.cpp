@@ -1,7 +1,7 @@
 #include "game/gui/ThroneRoomScreen.h"
 
-#include "game/framework/Symbols.h"
-#include "game/framework/ui/HintWindow.h"
+#include "engine/assets/Symbols.h"
+#include "game/gui/HintWindow.h"
 #include "game/hud/GamePanel.h"
 #include "game/hud/WindowController.h"
 #include "game/level/Level.h"
@@ -26,7 +26,7 @@ namespace takeover {
 
     void ThroneRoomScreen::initVisualBlock() {
         GameScreen::initVisualBlock();
-        static_cast<engine::MovieClip*>(image_.get())->gotoAndStop(profile_->selectedCompany().info().number() + 1);
+        static_cast<kiln::MovieClip*>(image_.get())->gotoAndStop(profile_->selectedCompany().info().number() + 1);
         statPanel_ = std::make_unique<PlayerStatPanel>(clip("_-dj"), *profile_);
     }
 
@@ -38,7 +38,7 @@ namespace takeover {
     void ThroneRoomScreen::initButtonsBlock() {
         GameScreen::initButtonsBlock();
         addButton("butOk", "OK", BUT_OK);
-        resetButton_ = addButton("_-gu", "RESET", BUT_UNDO); // _-gu: the reset button (_SafeStr_2941)
+        resetButton_ = addButton("_-gu", "RESET", BUT_UNDO); // _-gu: the reset button
     }
 
     void ThroneRoomScreen::disposeButtonsBlock() {
@@ -75,7 +75,7 @@ namespace takeover {
             unitButtons_.emplace_back();
 
             for (int tier = 0; tier < 3; ++tier) {
-                engine::MovieClip* icon = clip("mcUnitIcon_" + std::to_string(type) + "T" + std::to_string(tier));
+                kiln::MovieClip* icon = clip("mcUnitIcon_" + std::to_string(type) + "T" + std::to_string(tier));
 
                 if (const ArmyStat* stat = ArmyStat::find(race, unit_types::fromInt(type), tier + 1))
                     unitButtons_.back().push_back(createUnitButton(icon, *stat, type * 10 + tier));
@@ -87,10 +87,10 @@ namespace takeover {
         const auto spells = Combatant::raceSpells(race);
 
         for (int i = 0; i < 3; ++i) {
-            auto iconSet = symbols::create("SpellIconSetClass");
+            auto iconSet = kiln::symbols::create("SpellIconSetClass");
             iconSet->gotoAndStop(spells[static_cast<std::size_t>(i)]->id + 1);
             auto button = std::make_shared<Button>(ButtonDef::make(sharedClip(clip("mcSpellIcon" + std::to_string(i))), std::nullopt, i));
-            symbols::find(*button->image(), "mcIconSet.mcColor")->addChild(iconSet);
+            kiln::symbols::find(*button->image(), "mcIconSet.mcColor")->addChild(iconSet);
             button->setReadOnly(true);
             button->signalRollOut.addListener(this, &ThroneRoomScreen::hideHint);
             button->signalRollOver.addListener(this, &ThroneRoomScreen::onSpellRollOver);
@@ -99,12 +99,12 @@ namespace takeover {
 
         refresh();
 
-        auto unitHint = std::make_shared<HintWindow2>(symbols::create("HintUnit"));
+        auto unitHint = std::make_shared<HintWindow2>(kiln::symbols::create("HintUnit"));
         unitHint->dockSide = DockSide::Bottom;
         unitHint->dockAlign = DockAlign::LeftTop;
         unitHint->setAutoWidth(false);
         unitHintId_ = hintLayer_->addHintWindow(unitHint);
-        auto spellHint = std::make_shared<HintWindow2>(symbols::create("HintSpell"));
+        auto spellHint = std::make_shared<HintWindow2>(kiln::symbols::create("HintSpell"));
         spellHint->dockSide = DockSide::Bottom;
         spellHint->dockAlign = DockAlign::LeftTop;
         spellHint->setAutoWidth(false);
@@ -135,8 +135,8 @@ namespace takeover {
         for (auto& icon : edictIcons_)
             icon->updateIconView(edictCount);
 
-        symbols::setHtmlText(*image_, "txtEdictsNum", std::to_string(edictCount));
-        symbols::setHtmlText(*image_, "_-Xg", std::to_string(freeCount)); // _-Xg: free points (_SafeStr_2940)
+        kiln::symbols::setHtmlText(*image_, "txtEdictsNum", std::to_string(edictCount));
+        kiln::symbols::setHtmlText(*image_, "_-Xg", std::to_string(freeCount)); // _-Xg: free points
         resetButton_->setEnabled(edictCount != 0);
         statPanel_->refresh();
         refreshUnlocks();
@@ -150,19 +150,19 @@ namespace takeover {
         }
     }
 
-    std::shared_ptr<Button> ThroneRoomScreen::createUnitButton(engine::MovieClip* icon, const ArmyStat& stat, int id) {
+    std::shared_ptr<Button> ThroneRoomScreen::createUnitButton(kiln::MovieClip* icon, const ArmyStat& stat, int id) {
         auto button = std::make_shared<Button>(ButtonDef::make(sharedClip(icon), std::nullopt, id));
         button->signalRollOver.addListener(this, &ThroneRoomScreen::onUnitRollOver);
         button->signalRollOut.addListener(this, &ThroneRoomScreen::hideHint);
         button->setReadOnly(true);
-        engine::MovieClip* colorSet = symbols::find(*icon, "mcColor.mcColorSet");
+        kiln::MovieClip* colorSet = kiln::symbols::find(*icon, "mcColor.mcColorSet");
         colorSet->gotoAndStop(SquadIcon::raceColorFrame(stat.side));
-        colorSet->addChild(symbols::create(SquadIcon::unitIconClass(stat.unitType, stat.side, stat.techLevel)));
+        colorSet->addChild(kiln::symbols::create(SquadIcon::unitIconClass(stat.unitType, stat.side, stat.techLevel)));
 
         return button;
     }
 
-    void ThroneRoomScreen::setGrayed(bool enabled, engine::DisplayObject* target) {
+    void ThroneRoomScreen::setGrayed(bool enabled, kiln::DisplayObject* target) {
         std::vector<swf::Filter> filters;
 
         if (!enabled) {
@@ -185,12 +185,12 @@ namespace takeover {
         for (std::size_t type = 0; type < unitButtons_.size(); ++type)
             for (std::size_t tier = 0; tier < unitButtons_[type].size(); ++tier)
                 setGrayed(bonuses.value(tierBonus[type]) >= static_cast<int>(tier),
-                          symbols::find(*unitButtons_[type][tier]->image(), "mcColor.mcColorSet"));
+                          kiln::symbols::find(*unitButtons_[type][tier]->image(), "mcColor.mcColorSet"));
         const auto spells = Combatant::raceSpells(profile_->selectedCompany().info().getRace());
 
         for (std::size_t i = 0; i < spellButtons_.size(); ++i)
             setGrayed(Combatant::spellUnlockValue(spells[i], bonuses) > 0,
-                      symbols::find(*spellButtons_[i]->image(), "mcIconSet.mcColor"));
+                      kiln::symbols::find(*spellButtons_[i]->image(), "mcIconSet.mcColor"));
     }
 
     void ThroneRoomScreen::onUnitRollOver(Button* button) {

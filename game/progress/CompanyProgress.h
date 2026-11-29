@@ -1,9 +1,8 @@
 // CompanyProgress.h - a campaign in a profile: XP and rank, the medal of
-// each mission, the edicts bought (original: progress/CompanyProgress).
+// each mission, the edicts bought.
 #pragma once
 
 #include "game/data/CompanyInfo.h"
-#include "game/framework/storage/ByteArray.h"
 #include "game/progress/LevelProgress.h"
 #include "game/sim/battle/Edicts.h"
 
@@ -30,67 +29,62 @@ namespace takeover {
 
         [[nodiscard]] std::uint32_t xp() const { return xp_; }
         void setXp(std::uint32_t xp) { xp_ = XPConverter::clampXp(xp); }
-        [[nodiscard]] int rank() const { return static_cast<int>(XPConverter::rankOf(xp_)); }    ///< _SafeStr_3489
-        [[nodiscard]] int xpInRank() const { return static_cast<int>(XPConverter::xpInRank(xp_)); } ///< _SafeStr_3626
-        [[nodiscard]] int rankSpan() const { return static_cast<int>(XPConverter::rankSpan(xp_)); } ///< _SafeStr_3627
+        [[nodiscard]] int rank() const { return static_cast<int>(XPConverter::rankOf(xp_)); }
+        [[nodiscard]] int xpInRank() const { return static_cast<int>(XPConverter::xpInRank(xp_)); }
+        [[nodiscard]] int rankSpan() const { return static_cast<int>(XPConverter::rankSpan(xp_)); }
 
         // /----- MISSIONS -----/
 
         [[nodiscard]] std::vector<LevelProgress>& levels() { return levels_; }
         [[nodiscard]] const std::vector<LevelProgress>& levels() const { return levels_; }
-        /// Mission chosen on the map, -1 before the first one (original: _SafeStr_689).
+        /// Mission chosen on the map, -1 before the first one.
         [[nodiscard]] int currentLevel() const { return currentLevel_; }
         void setCurrentLevel(int level) { currentLevel_ = level; }
-        /// Has this campaign been started (original: _SafeStr_3488)?
+        /// Has this campaign been started?
         [[nodiscard]] bool isStarted() const { return currentLevel_ >= 0; }
         [[nodiscard]] std::string curLevelGlobalID() const;
-        [[nodiscard]] int levelCount() const { return static_cast<int>(levels_.size()); }     ///< _SafeStr_3490
-        /// Number of the first mission not yet won, 1-based (original: _SafeStr_3491).
+        [[nodiscard]] int levelCount() const { return static_cast<int>(levels_.size()); }
+        /// Number of the first mission not yet won, 1-based.
         [[nodiscard]] int firstOpenLevelNumber() const;
 
-        /// Missions won in a row from the first (original: _SafeStr_3492).
+        /// Missions won in a row from the first.
         [[nodiscard]] int completedCount() const;
-        [[nodiscard]] int goldMedalCount() const;                                             ///< _SafeStr_3640
-        [[nodiscard]] bool isCompleted() const; ///< Last mission won (original: _SafeStr_3507).
+        [[nodiscard]] int goldMedalCount() const;
+        [[nodiscard]] bool isCompleted() const; ///< Last mission won.
 
-        /// The victory screen hasn't been shown yet for a completed campaign (original: _SafeStr_759).
+        /// The victory screen hasn't been shown yet for a completed campaign.
         [[nodiscard]] bool shouldShowVictory() const { return !victoryShown_ && isCompleted(); }
-        void markVictoryShown() { victoryShown_ = true; } ///< _SafeStr_768
+        [[nodiscard]] bool victoryShown() const { return victoryShown_; }
+        void markVictoryShown() { victoryShown_ = true; }
 
         // /----- EDICTS -----/
 
-        [[nodiscard]] EdictTree& edicts() { return edicts_; } ///< _SafeStr_3457
+        [[nodiscard]] EdictTree& edicts() { return edicts_; }
         [[nodiscard]] const EdictTree& edicts() const { return edicts_; }
-        /// Points the rank gives to spend on edicts (original: _SafeStr_3638).
+        /// Points the rank gives to spend on edicts.
         [[nodiscard]] int skillPoints() const;
 
-        /// Points not spent yet (original: native, i.e. a method the obfuscator named "native").
+        /// Points not spent yet.
         [[nodiscard]] int freeSkillPoints() const { return skillPoints() - edicts_.totalPoints(); }
 
-        /// The player for a mission of this campaign (original: _SafeStr_3610).
+        /// The player for a mission of this campaign.
         [[nodiscard]] std::shared_ptr<Combatant> createPlayer(const LevelInfo& level) const;
 
         // /----- BADGES -----/
 
         /// Updates the mission metrics. Returns the number of gold medals.
         int checkLevelBadges(Badges& badges) const;
-        void updateEdictsBadge(Badges& badges) const; ///< _SafeStr_3471
+        void updateEdictsBadge(Badges& badges) const;
 
         // /----- SAVE -----/
 
         void reset();
-        void serialize(ByteArray& data) const;
-        void deserialize(ByteArray& data);
 
     private:
-        static constexpr int SAVE_VER = 1;
         static constexpr int SKILL_POINTS_PER_RANK = 2;
         static constexpr int MAX_SKILL_POINTS = 27;
-        static constexpr int EDICTS_FORMAT_ID = 1;
 
-        void resetEdicts(); ///< _SafeStr_3642
-        void serializeEdicts(ByteArray& data) const;
-        void deserializeEdicts(ByteArray& data);
+        void resetEdicts();
 
         CompanyInfo info_;
         std::uint32_t xp_ = 0;

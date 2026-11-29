@@ -1,6 +1,6 @@
 #include "game/level/NodeViews.h"
 
-#include "game/framework/Symbols.h"
+#include "engine/assets/Symbols.h"
 #include "game/level/Level.h"
 #include "game/media/SoundConst.h"
 #include "game/resources/TOResManager.h"
@@ -29,7 +29,7 @@ namespace takeover {
             def.view = resources.createRasterObject(look.picture, pos.x, pos.y);
 
             if (look.animation != nullptr)
-                def.topAnimation = std::make_shared<RasterAnimation>(resources.getCachedData(look.animation),
+                def.topAnimation = std::make_shared<kiln::RasterAnimation>(resources.getCachedData(look.animation),
                                                                      resources.animTransitions(look.animation)[0], 0, 0, look.delay);
             return def;
         }
@@ -47,10 +47,10 @@ namespace takeover {
         if (animation_)
             animation_->update(timeElapsed);
 
-        UpdatableObject::update(timeElapsed);
+        kiln::UpdatableObject::update(timeElapsed);
     }
 
-    void BuildingView::drawTo(engine::BitmapData& place, double x, double y, double yScale, const engine::ColorTransform* color) {
+    void BuildingView::drawTo(kiln::BitmapData& place, double x, double y, double yScale, const kiln::ColorTransform* color) {
         if (!visible_)
             return;
 
@@ -71,7 +71,7 @@ namespace takeover {
             view_->dispose();
 
         view_.reset();
-        UpdatableObject::customDispose();
+        kiln::UpdatableObject::customDispose();
     }
 
     // /----- KEY NODE VIEW -----/
@@ -127,9 +127,9 @@ namespace takeover {
             {"NodeMageTowerPurpleClass", KeyNodeType::MagicTower, Race::TheEmpire},
         };
 
-        const Marker* findMarker(const engine::DisplayObject& marker) {
+        const Marker* findMarker(const kiln::DisplayObject& marker) {
             for (const Marker& m : MARKERS)
-                if (symbols::isInstance(marker, m.className))
+                if (kiln::symbols::isInstance(marker, m.className))
                     return &m;
             return nullptr;
         }
@@ -137,7 +137,7 @@ namespace takeover {
     } // namespace
 
     KeyNodeView::KeyNodeView(TOResManager& resources, const GraphNode& node, KeyNodeType type)
-        : selectedColor_(RasterSprite::DEFAULT_SELECTED_COLOR) {
+        : selectedColor_(kiln::RasterSprite::DEFAULT_SELECTED_COLOR) {
         views_.resize(4);
 
         for (int kind = 0; kind < 4; ++kind) {
@@ -159,14 +159,14 @@ namespace takeover {
                     view->dispose();
     }
 
-    bool KeyNodeView::isKeyNodeMarker(const engine::DisplayObject& marker) { return findMarker(marker) != nullptr; }
+    bool KeyNodeView::isKeyNodeMarker(const kiln::DisplayObject& marker) { return findMarker(marker) != nullptr; }
 
-    KeyNodeType KeyNodeView::markerType(const engine::DisplayObject& marker) {
+    KeyNodeType KeyNodeView::markerType(const kiln::DisplayObject& marker) {
         const Marker* m = findMarker(marker);
         return m != nullptr ? m->type : KeyNodeType::Town;
     }
 
-    Race KeyNodeView::markerRace(const engine::DisplayObject& marker) {
+    Race KeyNodeView::markerRace(const kiln::DisplayObject& marker) {
         const Marker* m = findMarker(marker);
         return m != nullptr ? m->race : Race::TheEmpire;
     }
@@ -185,26 +185,22 @@ namespace takeover {
         return dx * dx + dy * dy < INNER_RAD2;
     }
 
-    void KeyNodeView::drawTo(engine::BitmapData& place, double x, double y, double yScale, const engine::ColorTransform* color) {
+    void KeyNodeView::drawTo(kiln::BitmapData& place, double x, double y, double yScale, const kiln::ColorTransform* color) {
         if (isHighlighted())
             color = &selectedColor_;
 
         current().drawTo(place, x, y, yScale, color);
     }
 
-    // /----- F KEY NODE CONTENT -----/
+    // /----- STRONGHOLD VIEW -----/
 
-    FKeyNodeContent::FKeyNodeContent(TOResManager& resources, const GraphNode& node, const Combatant& ownerCombatant,
-                                     KeyNodeType type)
-        : KeyNode(std::make_shared<NodeContentKey>(), node.description, ownerCombatant, type, node.pos.getCopy()) {
-        nodeDescription = node.description;
-        view_ = std::make_unique<KeyNodeView>(resources, node, type);
-        iconPlace_ = std::make_shared<engine::Sprite>();
-        healthBar_ = symbols::create("KeyNodeHealthBarClass");
-        anchor_ = node.pos.getCopy();
+    StrongholdView::StrongholdView(TOResManager& resources, const GraphNode& node, const Combatant& owner, KeyNodeType type)
+        : node_(std::make_shared<KeyNode>(std::make_shared<NodeContentKey>(), node.description, owner, type, node.pos.getCopy())),
+          view_(std::make_unique<KeyNodeView>(resources, node, type)), iconPlace_(std::make_shared<kiln::Sprite>()),
+          healthBar_(kiln::symbols::create("KeyNodeHealthBarClass")), anchor_(node.pos.getCopy()) {
         anchor_.y /= Level::Y_KOEFF;
 
-        switch (getType()) {
+        switch (type) {
         case KeyNodeType::MagicTower: anchor_.y -= 35; break;
         case KeyNodeType::Castle: anchor_.y -= 20; break;
         case KeyNodeType::Town: anchor_.y -= 10; break;
@@ -213,32 +209,26 @@ namespace takeover {
 
         healthBar_->setX(anchor_.x);
         healthBar_->setY(anchor_.y - 60);
-        updateHealthBar(getHP(), getMaxHP());
-        setLevel(level_);
+        updateHealthBar();
+        node_->setObserver(this);
+        node_->setLevel(node_->getLevel());
     }
 
-    void FKeyNodeContent::customDispose() {
+    StrongholdView::~StrongholdView() { node_->setObserver(nullptr); }
+
+    void StrongholdView::onDispose() {
         if (iconPlace_ && iconPlace_->parent() != nullptr)
             iconPlace_->parent()->removeChild(iconPlace_.get());
 
         iconPlace_.reset();
-        view_.reset();
-        KeyNode::customDispose();
     }
 
-    void FKeyNodeContent::customUpdate(double dt) {
-        view_->update(dt);
-        KeyNode::customUpdate(dt);
+    void StrongholdView::onLevelChanged() {
+        if (auto* star = kiln::symbols::child(*healthBar_, "mcStarIcon"))
+            star->gotoAndStop(3 - node_->getLevel());
     }
 
-    void FKeyNodeContent::setLevel(int level) {
-        KeyNode::setLevel(level);
-
-        if (auto* star = symbols::child(*healthBar_, "mcStarIcon"))
-            star->gotoAndStop(3 - level_);
-    }
-
-    void FKeyNodeContent::updateIconView() {
+    void StrongholdView::updateIconView() {
         const int count = iconPlace_->numChildren();
         double gap = 4;
         double iconsWidth = count * 30 + gap * (count - 1);
@@ -251,87 +241,74 @@ namespace takeover {
         const int y = static_cast<int>(anchor_.y - 85);
 
         for (int i = 0; i < count; ++i) {
-            engine::DisplayObject* icon = iconPlace_->getChildAt(i);
+            kiln::DisplayObject* icon = iconPlace_->getChildAt(i);
             icon->setX(x);
             icon->setY(y);
             x = static_cast<int>(x + 30 + gap);
         }
     }
 
-    void FKeyNodeContent::addViewsTo(engine::DisplayObjectContainer& place) {
+    void StrongholdView::addViewsTo(kiln::DisplayObjectContainer& place) {
         place.addChild(iconPlace_);
         place.addChild(healthBar_);
     }
 
-    void FKeyNodeContent::addIcon(std::shared_ptr<engine::DisplayObject> icon) {
+    void StrongholdView::addIcon(std::shared_ptr<kiln::DisplayObject> icon) {
         iconPlace_->addChild(std::move(icon));
         updateIconView();
     }
 
-    Point2D FKeyNodeContent::viewPosition() const { return {view_->getX(), view_->getY() / Level::Y_KOEFF}; }
+    Point2D StrongholdView::viewPosition() const { return {view_->getX(), view_->getY() / Level::Y_KOEFF}; }
 
-    void FKeyNodeContent::setLocationType(int locationType) {
+    void StrongholdView::setLocationType(int locationType) {
         view_->setLocationType(locationType);
 
-        if (auto* color = symbols::child(*healthBar_, "mcColor"))
+        if (auto* color = kiln::symbols::child(*healthBar_, "mcColor"))
             color->gotoAndStop(locationType + 1);
 
         locationType_ = locationType;
-        updateHealthBar(hp_, getMaxHP());
+        updateHealthBar();
     }
 
-    void FKeyNodeContent::setHP(int hp) {
-        KeyNode::setHP(hp);
+    void StrongholdView::onHPChanged() { updateHealthBar(); }
 
-        if (healthBar_)
-            updateHealthBar(hp_, getMaxHP());
-    }
-
-    void FKeyNodeContent::updateHealthBar(int hp, int maxHP) {
+    void StrongholdView::updateHealthBar() {
+        const int hp = node_->getHP(), maxHP = node_->getMaxHP();
         healthBar_->gotoAndStop(static_cast<int>(std::floor(static_cast<double>(healthBar_->totalFrames() - 1) * hp / maxHP)) + 1);
 
-        if (hp <= 0) {
+        if (hp <= 0)
             showStatus(2);
-        } else {
-            FsmState* state = getFSMState();
+        else if (hp == maxHP || node_->isActive())
+            showStatus(1);
+        else if (node_->isRebuilding())
+            showStatus(2);
 
-            if (hp == maxHP)
-                state = stateActive_.get();
-
-            if (state == stateActive_.get())
-                showStatus(1);
-            else if (state == stateRebuilding_.get())
-                showStatus(2);
-        }
-
-        if (auto* text = symbols::find<engine::TextField>(*healthBar_, "mcStatusIcon.txtStatus"))
+        if (auto* text = kiln::symbols::find<kiln::TextField>(*healthBar_, "mcStatusIcon.txtStatus"))
             text->setText(std::to_string(static_cast<int>(std::ceil(hp / 100.0))));
     }
 
-    void FKeyNodeContent::showStatus(int id) {
-        auto* status = symbols::child(*healthBar_, "mcStatusIcon");
+    void StrongholdView::showStatus(int id) {
+        auto* status = kiln::symbols::child(*healthBar_, "mcStatusIcon");
         if (status == nullptr)
             return;
 
         status->gotoAndStop(id);
 
         if (id == 1) {
-            if (auto* shield = symbols::child(*status, "mcShield"))
+            if (auto* shield = kiln::symbols::child(*status, "mcShield"))
                 shield->gotoAndStop(locationType_ + 1);
         } else if (id == 2) {
-            if (auto* rebuild = symbols::child(*status, "mcRebuild"))
+            if (auto* rebuild = kiln::symbols::child(*status, "mcRebuild"))
                 rebuild->gotoAndStop(locationType_ + 1);
         }
     }
 
-    void FKeyNodeContent::changeViewToActive() {
-        KeyNode::changeViewToActive();
+    void StrongholdView::onRebuilt() {
         view_->showActive();
-        updateHealthBar(hp_, getMaxHP());
+        updateHealthBar();
     }
 
-    void FKeyNodeContent::changeViewToRize() {
-        KeyNode::changeViewToRize();
+    void StrongholdView::onRuined() {
         view_->showRuined();
         SoundConst::play(SoundId::DESTRUCTION_STRONGHOLD);
     }
@@ -354,66 +331,59 @@ namespace takeover {
 
     } // namespace
 
-    BuildPlace::BuildPlace(TOResManager& resources, const GraphNode& node)
-        : NodeContent(std::make_shared<NodeContentKey>(), node.description),
-          selectedColor_(RasterSprite::DEFAULT_SELECTED_COLOR) {
+    BuildPlaceView::BuildPlaceView(TOResManager& resources, const GraphNode& node)
+        : node_(std::make_shared<NodeContent>(std::make_shared<NodeContentKey>(), node.description)),
+          selectedColor_(kiln::RasterSprite::DEFAULT_SELECTED_COLOR) {
         views_.resize(4);
 
         for (int kind = 0; kind < 4; ++kind)
             for (int color = 0; color < 4; ++color)
                 views_[kind].push_back(std::make_shared<BuildingView>(makeView(resources, BUILD_PLACE_LOOKS[kind][color], node.pos)));
-        initBySupplyBuilding(SupplyBuildingType::Empty, nullptr);
+
+        node_->setObserver(this);
+        node_->initBySupplyBuilding(SupplyBuildingType::Empty, nullptr);
     }
 
-    void BuildPlace::customDispose() {
+    BuildPlaceView::~BuildPlaceView() { node_->setObserver(nullptr); }
+
+    void BuildPlaceView::onDispose() {
         for (auto& kind : views_)
             for (auto& view : kind)
                 view->dispose();
-        views_.clear();
-        NodeContent::customDispose();
     }
 
-    void BuildPlace::customUpdate(double dt) {
-        current().update(dt);
-        NodeContent::customUpdate(dt);
-    }
-
-    void BuildPlace::drawTo(engine::BitmapData& place, double x, double y, double yScale, const engine::ColorTransform* color) {
+    void BuildPlaceView::drawTo(kiln::BitmapData& place, double x, double y, double yScale, const kiln::ColorTransform* color) {
         if (isHighlighted())
             color = &selectedColor_;
 
         current().drawTo(place, x, y, yScale, color);
     }
 
-    void BuildPlace::initBySupplyBuilding(SupplyBuildingType type, const Combatant* owner) {
-        NodeContent::initBySupplyBuilding(type, owner);
+    void BuildPlaceView::onBuilt(SupplyBuildingType type) {
         anchor_ = Point2D(current().getX(), current().getY() / Level::Y_KOEFF);
         anchor_.y -= 11;
         anchor_.x -= 5;
-        type_ = type;
         kind_ = static_cast<int>(type);
     }
 
     // /----- CHEST VIEW -----/
 
-    ChestView::ChestView(const GraphNode& node) : Chest(std::make_shared<NodeContentKey>(), node.description) {
-        std::shared_ptr<engine::MovieClip> clip = symbols::create("ChestClass");
-        sprite_ = std::make_shared<RasterSprite>(RasterObject::fromDisplayObject(*clip, node.pos.x, node.pos.y));
+    ChestView::ChestView(const GraphNode& node)
+        : chest_(std::make_shared<Chest>(std::make_shared<NodeContentKey>(), node.description)) {
+        std::shared_ptr<kiln::MovieClip> clip = kiln::symbols::create("ChestClass");
+        sprite_ = std::make_shared<kiln::RasterSprite>(kiln::RasterObject::fromDisplayObject(*clip, node.pos.x, node.pos.y));
+        chest_->setObserver(this);
     }
 
-    bool ChestView::collect(Squad& squad, Combatant& combatant) {
-        if (Chest::collect(squad, combatant)) {
-            DeadObject::kill(*this);
-            SoundConst::play(SoundId::CHEST_OPEN);
-            SoundConst::play(SoundId::CHEST_GOLD);
+    ChestView::~ChestView() { chest_->setObserver(nullptr); }
 
-            return true;
-        }
-
-        return false;
+    void ChestView::onCollected() {
+        kiln::DeadObject::kill(*this);
+        SoundConst::play(SoundId::CHEST_OPEN);
+        SoundConst::play(SoundId::CHEST_GOLD);
     }
 
-    engine::Rectangle ChestView::area() const {
+    kiln::Rectangle ChestView::area() const {
         return {sprite_->getX() - 15, sprite_->getY() / Level::Y_KOEFF - 25, 35, 35};
     }
 

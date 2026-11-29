@@ -1,4 +1,4 @@
-// BaseObject.h - root of the simulation objects (original: base/_SafeCls_871).
+// BaseObject.h - root of the simulation objects.
 //
 // Every simulation object gets a unique id and is registered in a global
 // table, so objects refer to each other by id and a reference to a
@@ -30,29 +30,29 @@ namespace takeover {
         BaseObject(const BaseObject&) = delete;
         BaseObject& operator=(const BaseObject&) = delete;
 
-        /// Allocates a new event type id (original: _SafeStr_883).
+        /// Allocates a new event type id.
         static int newEventType();
 
-        /// Dispatched by dispose() (original: _SafeStr_880).
+        /// Dispatched by dispose().
         static const int EVENT_DISPOSED;
 
-        /// Restarts object ids and event types (original: _SafeStr_888).
+        /// Restarts object ids and event types.
         static void resetCounters();
 
         /// The live object with this id, or nullptr.
         static BaseObject* getObjectPtr(int id);
 
-        [[nodiscard]] int getId() const { return id_; }               ///< Original: _SafeStr_879.
-        [[nodiscard]] double getActiveTime() const { return activeTime_; } ///< Original: _SafeStr_885.
-        [[nodiscard]] double getTotalTime() const { return totalTime_; }   ///< Original: _SafeStr_887.
-        void setActiveTime(double t) { activeTime_ = t; }              ///< Original: _SafeStr_894.
-        void setTotalTime(double t) { totalTime_ = t; }                ///< Original: _SafeStr_892.
-        [[nodiscard]] bool isPaused() const { return paused_; }        ///< Original: _SafeStr_886.
-        void setPaused(bool paused) { paused_ = paused; }              ///< Original: _SafeStr_884.
+        [[nodiscard]] int getId() const { return id_; }
+        [[nodiscard]] double getActiveTime() const { return activeTime_; }
+        [[nodiscard]] double getTotalTime() const { return totalTime_; }
+        void setActiveTime(double t) { activeTime_ = t; }
+        void setTotalTime(double t) { totalTime_ = t; }
+        [[nodiscard]] bool isPaused() const { return paused_; }
+        void setPaused(bool paused) { paused_ = paused; }
 
         virtual void update(double dt);
 
-        /// Called every update, paused or not (original: _SafeStr_882).
+        /// Called every update, paused or not.
         virtual void alwaysUpdate(double /*dt*/) {}
         virtual void customUpdate(double /*dt*/) {}
 
@@ -60,23 +60,23 @@ namespace takeover {
         /// false if no such object exists.
         bool addEventListener(int eventType, int listenerId, Handler handler);
         void removeEventListener(int eventType, int listenerId);
-        [[nodiscard]] bool hasEventListener(int eventType, int listenerId) const; ///< Original: _SafeStr_891.
+        [[nodiscard]] bool hasEventListener(int eventType, int listenerId) const;
         void dispatchEvent(int eventType, const std::any& data = {});
-        void removeAllListeners(); ///< Original: _SafeStr_889.
+        void removeAllListeners();
 
-        /// Gives the object a new id (original: _SafeStr_890).
+        /// Gives the object a new id.
         void registerAgain();
 
-        /// Forgets every listener (original: _SafeStr_893).
+        /// Forgets every listener.
         void resetListeners() { listeners_.clear(); }
-        /// Leaves the global table without disposing (original: _SafeStr_895).
+        /// Leaves the global table without disposing.
         void unregister();
 
         void dispose();
         virtual void customDispose() {}
 
     private:
-        void addListenerEntry(int eventType, int listenerId, Handler handler); ///< Original: _SafeStr_878.
+        void addListenerEntry(int eventType, int listenerId, Handler handler);
 
         static int nextObjectId_;
         static int nextEventType_;

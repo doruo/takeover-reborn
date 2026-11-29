@@ -1,0 +1,176 @@
+// The edict trees of the playable races. Each row opens once the campaign
+// has spent `requires` points, and every point of an edict gives its next
+// level. A level sets an edict value, see sim/battle/Edicts.h for the names.
+{
+    "Westaria": [
+        [
+            { "name": "THE LORD'S CHURCH", "requires": 0, "levels": [
+                { "edict": "BANNER_OF_CONSECRATION", "value": 1, "hint": "Unlocks Banner of Consecration" },
+                { "edict": "BANNERS_DURATION", "value": 25, "hint": "+25% banners' duration" },
+                { "edict": "BANNERS_DURATION", "value": 50, "hint": "+50% banners' duration" }
+            ] },
+            { "name": "DUCAL SOVEREIGNTY", "requires": 0, "levels": [
+                { "edict": "INFANTRY_TIER", "value": 0, "hint": "Unlocks basic troops" },
+                { "edict": "START_GOLD", "value": 75, "hint": "+75 gold in the beginning of the mission" },
+                { "edict": "START_GOLD", "value": 150, "hint": "+150 gold in the beginning of the mission" }
+            ] }
+        ],
+        [
+            { "name": "CALL FOR THE CRUSADE", "requires": 4, "levels": [
+                { "edict": "LORDS_JUDGEMENT", "value": 1, "hint": "Unlocks Lord's Judgement" },
+                { "edict": "LORDS_JUDGEMENT_DAMAGE", "value": 15, "hint": "+15% Lord's Judgement damage" },
+                { "edict": "LORDS_JUDGEMENT_DAMAGE", "value": 30, "hint": "+30% Lord's Judgement damage" }
+            ] },
+            { "name": "TOWN GUILDS", "requires": 4, "levels": [
+                { "edict": "INFANTRY_TIER", "value": 1, "hint": "Upgrades Guards to Swordsmen" },
+                { "edict": "STRONGHOLDS_HP", "value": 15, "hint": "+15% strongholds' HP" },
+                { "edict": "STRONGHOLDS_HP", "value": 30, "hint": "+30% strongholds' HP" }
+            ] }
+        ],
+        [
+            { "name": "THE ZEALOTS ORDER", "requires": 7, "levels": [
+                { "edict": "MAGIC_TIER", "value": 1, "hint": "Upgrades Monks to Zealots" },
+                { "edict": "ULTIMATE_COOLDOWN", "value": -10, "hint": "-10% ultimate power cooldown" },
+                { "edict": "ULTIMATE_COOLDOWN", "value": -20, "hint": "-20% ultimate power cooldown" }
+            ] },
+            { "name": "MECHANICS RESEARCH", "requires": 7, "levels": [
+                { "edict": "ARCHERS_TIER", "value": 1, "hint": "Upgrades Archers to Crossbowmen" },
+                { "edict": "RANGED_DAMAGE", "value": 10, "hint": "+10% bows / siege weapons damage" },
+                { "edict": "RANGED_DAMAGE", "value": 20, "hint": "+20% bows / siege weapons damage" }
+            ] }
+        ],
+        [
+            { "name": "HEROIC EPOS", "requires": 11, "levels": [
+                { "edict": "BANNER_OF_HEROISM", "value": 1, "hint": "Unlocks Banner of Heroism" },
+                { "edict": "BASE_MORALE", "value": 7, "hint": "+7% troops base morale" },
+                { "edict": "BASE_MORALE", "value": 15, "hint": "+15% troops base morale" }
+            ] },
+            { "name": "REGULAR TOURNAMENTS", "requires": 11, "levels": [
+                { "edict": "CAVALRY_TIER", "value": 1, "hint": "Upgrades Knights to Champions" },
+                { "edict": "CHARGE_DAMAGE", "value": 50, "hint": "Cavalry charge causes 2.5x damage" },
+                { "edict": "CHARGE_DAMAGE", "value": 100, "hint": "Cavalry charge causes 3x damage" }
+            ] }
+        ],
+        [
+            { "name": "LEGION", "requires": 15, "levels": [
+                { "edict": "INFANTRY_TIER", "value": 2, "hint": "Upgrades infantry to Legionaries" },
+                { "edict": "INFANTRY_HP", "value": 15, "hint": "+15% infantry HP" },
+                { "edict": "INFANTRY_HP", "value": 30, "hint": "+30% infantry HP" }
+            ] }
+        ]
+    ],
+    "Khaganate": [
+        [
+            { "name": "BLOODLUST", "requires": 0, "levels": [
+                { "edict": "BANNER_OF_BLOODLUST", "value": 1, "hint": "Unlocks Banner of Bloodlust" },
+                { "edict": "DAMAGE_VS_STRONGHOLDS", "value": 25, "hint": "+25% damage vs strongholds" },
+                { "edict": "DAMAGE_VS_STRONGHOLDS", "value": 50, "hint": "+50% damage vs strongholds" }
+            ] },
+            { "name": "DECLARATION OF WAR", "requires": 0, "levels": [
+                { "edict": "INFANTRY_TIER", "value": 0, "hint": "Unlocks basic troops" },
+                { "edict": "MOVING_SPEED", "value": 10, "hint": "+10% troops moving speed" },
+                { "edict": "MOVING_SPEED", "value": 20, "hint": "+20% troops moving speed" }
+            ] }
+        ],
+        [
+            { "name": "SPEAKING TO ANIMALS", "requires": 4, "levels": [
+                { "edict": "SUMMON_STONEWORMS", "value": 1, "hint": "Unlocks Lure Stoneworms spell" },
+                { "edict": "STONEWORMS_COUNT", "value": 1, "hint": "+1 worm (longer Lure Stoneworms)" },
+                { "edict": "STONEWORMS_COUNT", "value": 2, "hint": "+2 worms (longer Lure Stoneworms)" }
+            ] },
+            { "name": "3 DAYS TO PLUNDER", "requires": 4, "levels": [
+                { "edict": "CAVALRY_TIER", "value": 1, "hint": "Upgrades Nomads to Riders" },
+                { "edict": "CAPTURE_GOLD", "value": 75, "hint": "+75 gold when capture a stronghold" },
+                { "edict": "CAPTURE_GOLD", "value": 150, "hint": "+150 gold when capture a stronghold" }
+            ] }
+        ],
+        [
+            { "name": "RAID THE TOMBS", "requires": 7, "levels": [
+                { "edict": "INFANTRY_TIER", "value": 1, "hint": "Upgrades Warriors to Immortals" },
+                { "edict": "IMMORTALS_EXTRA_UNITS", "value": 1, "hint": "+1 unit in an Immortals squad" },
+                { "edict": "IMMORTALS_EXTRA_UNITS", "value": 2, "hint": "+2 units in an Immortals squad" }
+            ] },
+            { "name": "POISONS RESEARCH", "requires": 7, "levels": [
+                { "edict": "ARCHERS_TIER", "value": 1, "hint": "Upgrades Hunters to Serpent Archers" },
+                { "edict": "POISON_DAMAGE", "value": 1, "hint": "+1 poison damage" },
+                { "edict": "POISON_DAMAGE", "value": 2, "hint": "+2 poison damage" }
+            ] }
+        ],
+        [
+            { "name": "DARK TEACHING", "requires": 11, "levels": [
+                { "edict": "DISENTOMB", "value": 1, "hint": "Unlocks Disentomb" },
+                { "edict": "ULTIMATE_CHARGE_ON_SQUAD_DEATH", "value": 3, "hint": "+3% ultimate charge if your squad dies" },
+                { "edict": "ULTIMATE_CHARGE_ON_SQUAD_DEATH", "value": 6, "hint": "+6% ultimate charge if your squad dies" }
+            ] },
+            { "name": "DREADFUL MACHINERY", "requires": 11, "levels": [
+                { "edict": "SIEGE_TIER", "value": 1, "hint": "Upgrades Trebuchet to Poison Catapult" },
+                { "edict": "SIEGE_SPEED", "value": 50, "hint": "+50% siege weapons moving speed" },
+                { "edict": "SIEGE_SPEED", "value": 100, "hint": "+100% siege weapons moving speed" }
+            ] }
+        ],
+        [
+            { "name": "NECROPOLIS EXCAVATIONS", "requires": 15, "levels": [
+                { "edict": "CAVALRY_TIER", "value": 2, "hint": "Upgrades cavalry to Ancient Riders" },
+                { "edict": "UNDEAD_COST", "value": -7, "hint": "-7% cost of your undead troops" },
+                { "edict": "UNDEAD_COST", "value": -15, "hint": "-15% cost of your undead troops" }
+            ] }
+        ]
+    ],
+    "Cult": [
+        [
+            { "name": "ARCANE FROST", "requires": 0, "levels": [
+                { "edict": "ICE_BLAST", "value": 1, "hint": "Unlocks Ice Blast" },
+                { "edict": "FREEZE_DURATION", "value": 1, "hint": "+1 second to freeze duration" },
+                { "edict": "FREEZE_DURATION", "value": 2, "hint": "+2 seconds to freeze duration" }
+            ] },
+            { "name": "DECLARATION OF INDEPENDENCE", "requires": 0, "levels": [
+                { "edict": "INFANTRY_TIER", "value": 0, "hint": "Unlocks basic troops" },
+                { "edict": "SUPPLY_BUILDINGS_COST", "value": -15, "hint": "-15% farms, mines and obelisks cost" },
+                { "edict": "SUPPLY_BUILDINGS_COST", "value": -30, "hint": "-30% farms, mines and obelisks cost" }
+            ] }
+        ],
+        [
+            { "name": "ARTISANS GUILD", "requires": 4, "levels": [
+                { "edict": "ARCHERS_TIER", "value": 1, "hint": "Upgrades Gunsmiths to Gunbots" },
+                { "edict": "MECHANISM_CRIT", "value": 5, "hint": "+5% crit chance for mechanisms" },
+                { "edict": "MECHANISM_CRIT", "value": 10, "hint": "+10% crit chance for mechanisms" }
+            ] },
+            { "name": "REBEL ARMY", "requires": 4, "levels": [
+                { "edict": "INFANTRY_TIER", "value": 1, "hint": "Upgrades Rebels to Myrmidons" },
+                { "edict": "INFANTRY_FREEZE_CHANCE", "value": 7, "hint": "+7% freeze chance to infantry" },
+                { "edict": "INFANTRY_FREEZE_CHANCE", "value": 15, "hint": "+15% freeze chance to infantry" }
+            ] }
+        ],
+        [
+            { "name": "MAGIC LIBRARY", "requires": 7, "levels": [
+                { "edict": "FROST_ENCHANTMENT", "value": 1, "hint": "Unlocks Frost Enchantment" },
+                { "edict": "SPELLS_COST", "value": -10, "hint": "-10% spells cost" },
+                { "edict": "SPELLS_COST", "value": -20, "hint": "-20% spells cost" }
+            ] },
+            { "name": "LIBERATION ARMY", "requires": 7, "levels": [
+                { "edict": "BANNER_OF_LIBERATION", "value": 1, "hint": "Unlocks Banner of Liberation" },
+                { "edict": "XP_RATE", "value": 15, "hint": "Your squads gain xp 15% faster" },
+                { "edict": "XP_RATE", "value": 30, "hint": "Your squads gain xp 30% faster" }
+            ] }
+        ],
+        [
+            { "name": "MAGIC ACADEMY", "requires": 11, "levels": [
+                { "edict": "MAGIC_TIER", "value": 1, "hint": "Upgrades Acolytes to Wizards" },
+                { "edict": "MAGE_TOWERS_BONUS", "value": 1, "hint": "Magic Towers give +1 gold/supply/mana" },
+                { "edict": "MAGE_TOWERS_BONUS", "value": 2, "hint": "Magic Towers give +2 gold/supply/mana" }
+            ] },
+            { "name": "TAME THE REPTILES", "requires": 11, "levels": [
+                { "edict": "CAVALRY_TIER", "value": 1, "hint": "Upgrades Lancers to Dragon Lancers" },
+                { "edict": "CAVALRY_HP", "value": 10, "hint": "+10% cavalry HP" },
+                { "edict": "CAVALRY_HP", "value": 20, "hint": "+20% cavalry HP" }
+            ] }
+        ],
+        [
+            { "name": "GIANT CONSTRUCTION", "requires": 15, "levels": [
+                { "edict": "ARCHERS_TIER", "value": 2, "hint": "Upgrades marksmen to Giant Bots" },
+                { "edict": "GIANTBOTS_REGENERATION", "value": 2, "hint": "Giant Bots restore 2% HP per second" },
+                { "edict": "GIANTBOTS_REGENERATION", "value": 4, "hint": "Giant Bots restore 4% HP per second" }
+            ] }
+        ]
+    ]
+}

@@ -1,6 +1,6 @@
 #include "game/sim/abilities/AbilityEffects.h"
 
-#include "game/framework/core/As3.h"
+#include "engine/core/As3.h"
 #include "game/sim/abilities/UnitParams.h"
 #include "game/sim/battle/ArmyStatBonus.h"
 
@@ -28,7 +28,7 @@ namespace takeover {
             return "DISCIPLINE";
 
         if (a == CHARGE)
-            return "CHARGE " + as3::toString(parseFloat(param) - 1 + bonus.chargeFactor) + "x";
+            return "CHARGE " + kiln::as3::toString(parseFloat(param) - 1 + bonus.chargeFactor) + "x";
 
         if (a == SPLASH_DAMAGE)
             return "SPLASH DAMAGE";
@@ -51,8 +51,8 @@ namespace takeover {
         if (a == POISONOUS)
             return "POISONOUS";
 
-        if (a == INTIMIDIATION)
-            return "INTIMIDIATION";
+        if (a == INTIMIDATION)
+            return "INTIMIDATION";
 
         if (a == HORRIFIC_DASH)
             return "DASH";
@@ -61,7 +61,7 @@ namespace takeover {
             return "POISON IMMUNITY";
 
         if (a == LONG_SPEAR)
-            return "LONG SPEAR " + as3::toString(1 + parseFloat(param) / 100) + "x";
+            return "LONG SPEAR " + kiln::as3::toString(1 + parseFloat(param) / 100) + "x";
 
         if (a == EXPLOSIVE)
             return "EXPLOSIVE";
@@ -83,7 +83,7 @@ namespace takeover {
             return "Can't be frightened";
 
         if (a == CHARGE)
-            return "Speeds up and causes " + as3::toString((parseFloat(param) - 1 + bonus.chargeFactor) * 100) +
+            return "Speeds up and causes " + kiln::as3::toString((parseFloat(param) - 1 + bonus.chargeFactor) * 100) +
                    "% damage during the first attack";
         if (a == SPLASH_DAMAGE)
             return "Damages all the enemies at close range";
@@ -92,7 +92,7 @@ namespace takeover {
             return "Not affected by morale. Can't be poisoned or healed";
 
         if (a == SIEGE_WEAPON)
-            return "Causes " + as3::toString(parseFloat(param) * 10) + "% damage to strongholds";
+            return "Causes " + kiln::as3::toString(parseFloat(param) * 10) + "% damage to strongholds";
 
         if (a == DIVINE_PRESENCE)
             return "Improves morale of the nearby allied units";
@@ -106,7 +106,7 @@ namespace takeover {
         if (a == POISONOUS)
             return "Poisoned enemies get additional continuous damage";
 
-        if (a == INTIMIDIATION)
+        if (a == INTIMIDATION)
             return "Demoralizes the enemies greatly";
 
         if (a == HORRIFIC_DASH)
@@ -116,7 +116,7 @@ namespace takeover {
             return "Can't be poisoned";
 
         if (a == LONG_SPEAR)
-            return "Causes " + as3::toString(100 + parseFloat(param)) + "% damage to cavalry";
+            return "Causes " + kiln::as3::toString(100 + parseFloat(param)) + "% damage to cavalry";
 
         if (a == EXPLOSIVE)
             return "Explodes after death damaging the nearby enemies";
@@ -200,7 +200,7 @@ namespace takeover {
 
     bool DamageResistEffect::makeAddPropertyCollision(IProperty& added) {
         const std::string& kind = added.getName();
-        if (kind != ATK_MELEE && kind != ATK_DISTANCE && kind != ATK_CHARGE && kind != ATK_POISON && kind != ATK_FREEZ)
+        if (kind != ATK_MELEE && kind != ATK_DISTANCE && kind != ATK_CHARGE && kind != ATK_POISON && kind != ATK_FREEZE)
             return false;
 
         // The original casts every one of them to a ValueEffect. Freezing ones

@@ -55,9 +55,15 @@ namespace takeover {
         level_ = level;
         const int newMax = getMaxHP();
         setHP(getHP() + newMax - oldMax);
+        notify(&Observer::onLevelChanged);
     }
 
     void KeyNode::setHP(int hp) {
+        applyHP(hp);
+        notify(&Observer::onHPChanged);
+    }
+
+    void KeyNode::applyHP(int hp) {
         if (hp_ == hp)
             return;
 
@@ -181,6 +187,7 @@ namespace takeover {
     }
 
     void KeyNode::customUpdate(double dt) {
+        notify(&Observer::onUpdate, dt);
         stateChanged_ = false;
         updateFSM(dt);
 
@@ -195,7 +202,7 @@ namespace takeover {
         }
 
         lastAttackerSquadId_ = -1;
-        NodeContent::customUpdate(dt);
+        BaseObject::customUpdate(dt); // NodeContent's would tell the display a second time
     }
 
     void KeyNode::customDispose() {
@@ -206,12 +213,12 @@ namespace takeover {
 
     void KeyNode::onRuined() {
         stateChanged_ = true;
-        changeViewToRize();
+        notify(&Observer::onRuined);
     }
 
     void KeyNode::onRebuilt() {
         stateChanged_ = true;
-        changeViewToActive();
+        notify(&Observer::onRebuilt);
     }
 
     bool KeyNode::postEvent(const PriorityEvent& event) {

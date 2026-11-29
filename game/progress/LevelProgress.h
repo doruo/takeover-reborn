@@ -1,7 +1,6 @@
-// LevelProgress.h - the best result of one mission (original: progress/_SafeStr_702).
+// LevelProgress.h - the best result of one mission.
 #pragma once
 
-#include "game/framework/storage/ByteArray.h"
 
 namespace takeover {
 
@@ -15,17 +14,14 @@ namespace takeover {
         static constexpr int RANK_SILVER = 2;
         static constexpr int RANK_GOLD = 3;
 
-        int score = 0;          ///< Original: _SafeStr_3443 (saved as a 16-bit short).
+        int score = 0;
         int completeStatus = RANK_NEW;
 
-        /// Original: _SafeStr_770.
         static LevelProgress fromMission(const MissionResult& result, const LevelInfo& level);
 
         /// True if `other` is better than this result.
         [[nodiscard]] bool compareStatus(const LevelProgress& other) const;
         void reset() { score = 0, completeStatus = RANK_NEW; }
-        void serialize(ByteArray& data) const;
-        void deserialize(ByteArray& data);
     };
 
 } // namespace takeover

@@ -1,6 +1,6 @@
 #include "game/sim/units/Unit.h"
 
-#include "game/framework/core/As3.h"
+#include "engine/core/As3.h"
 #include "game/sim/battle/ArmyStat.h"
 #include "game/sim/units/UnitCombat.h"
 
@@ -23,6 +23,11 @@ namespace takeover {
 
     Unit::~Unit() = default;
 
+    void Unit::update(double dt) {
+        notify(&Observer::onFrame, dt);
+        UnitBody::update(dt);
+    }
+
     Unit& Unit::init(const UnitDef& def) {
         squadId_ = def.squadId;
         initAbilities(*def.armyStat, def.armyStatBonus);
@@ -31,7 +36,7 @@ namespace takeover {
         moveTo(abilities_->x, abilities_->y);
         stopHere();
         resetVelocity();
-        changeAnimTo_Stand();
+        notify(&Observer::onStand);
 
         return *this;
     }
@@ -117,7 +122,13 @@ namespace takeover {
         if (d2 < step * step)
             return true;
 
-        updateAnimDir(dx, dy);
+        const int facing = dx < 0 ? (dy < 0 ? 2 : 1) : (dy < 0 ? 3 : 0);
+
+        if (facing != facing_) {
+            facing_ = facing;
+            notify(&Observer::onTurn, facing_);
+        }
+
         const double angle = std::atan2(dy, dx);
         addVelocity(std::cos(angle) * step, std::sin(angle) * step);
         checkSpeedChange();
@@ -136,7 +147,7 @@ namespace takeover {
         missileTimeLeft_ -= dt;
 
         if (missileTimeLeft_ < 0) {
-            missileAtTarget(target);
+            notify(&Observer::onMissileHit);
 
             if (target != nullptr)
                 target->onMissileHitBy(*this);
@@ -216,7 +227,7 @@ namespace takeover {
 
     void Unit::checkSpeedChange() {
         if (lastSpeed_ != getSpeed()) {
-            updateGoAnimSpeed();
+            notify(&Observer::onSpeedChanged);
             lastSpeed_ = getSpeed();
         }
     }
@@ -228,46 +239,50 @@ namespace takeover {
         case STATE_STAND:
             if (event == EV_MOVE) {
                 next = STATE_GO;
-                changeAnimTo_Go();
+                notify(&Observer::onGo);
             } else if (event == EV_FIGHT) {
                 next = STATE_FIGHT;
                 startFight();
             } else if (event == EV_DIE) {
                 next = STATE_DEAD;
-                changeAnimTo_FallDown();
+                buried_ = false;
+                notify(&Observer::onFallDown);
             }
             break;
         case STATE_GO:
             if (event == EV_ARRIVED) {
                 next = STATE_STAND;
-                changeAnimTo_Stand();
+                notify(&Observer::onStand);
             } else if (event == EV_FIGHT) {
                 next = STATE_FIGHT;
                 startFight();
             } else if (event == EV_DIE) {
                 next = STATE_DEAD;
-                changeAnimTo_FallDown();
+                buried_ = false;
+                notify(&Observer::onFallDown);
             }
             break;
         case STATE_DEAD:
             if (event == EV_TO_GRAVE) {
                 next = STATE_DEAD;
-                changeAnimTo_CorpseToGrave();
+                buried_ = true;
+                notify(&Observer::onBuried);
             } else if (event == EV_RESURRECT) {
                 next = STATE_STAND;
-                changeAnimTo_Stand();
+                notify(&Observer::onStand);
             }
             break;
         case STATE_FIGHT:
             if (event == EV_STOP_FIGHT) {
                 next = STATE_STAND;
-                changeAnimTo_Stand();
+                notify(&Observer::onStand);
             } else if (event == EV_FIGHT) {
                 next = STATE_FIGHT;
                 onFightTargetChanged();
             } else if (event == EV_DIE) {
                 next = STATE_DEAD;
-                changeAnimTo_FallDown();
+                buried_ = false;
+                notify(&Observer::onFallDown);
             }
             break;
         }
@@ -301,7 +316,7 @@ namespace takeover {
     double Unit::getHitRadius() const {
         switch (abilities_->size) {
         case UnitSize::Middle: return 10;
-        case UnitSize::Gaint: return 20;
+        case UnitSize::Giant: return 20;
         default: return 8;
         }
     }
@@ -341,7 +356,7 @@ namespace takeover {
 
     void Unit::customDispose() {
         clearMissile();
-        beforeDispose();
+        notify(&Observer::onDispose);
 
         if (combat_) {
             combat_->dispose();
@@ -364,7 +379,7 @@ namespace takeover {
         missilePrevPos_ = *missileFrom_;
         missilePos_ = *missileFrom_;
         const double flight = getArmyStat()->missileTime / 10;
-        missileFlightTime_ = flight * (0.5 + as3::random());
+        missileFlightTime_ = flight * (0.5 + kiln::as3::random());
         missileTimeLeft_ = missileFlightTime_;
     }
 

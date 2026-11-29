@@ -26,7 +26,7 @@ namespace takeover {
 
     void Metric::customDispose() {
         signalChanged.dispose();
-        Disposable::customDispose();
+        kiln::Disposable::customDispose();
     }
 
     void Condition::setFulfilled(bool value) {
@@ -38,7 +38,7 @@ namespace takeover {
 
     void Condition::customDispose() {
         signalChanged.dispose();
-        Disposable::customDispose();
+        kiln::Disposable::customDispose();
     }
 
     MetricCondition::MetricCondition(std::shared_ptr<Metric> metric, Comparison comparison, double constant)

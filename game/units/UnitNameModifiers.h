@@ -1,19 +1,17 @@
-// UnitNameModifiers.h - how the names of unit animations are built
-// (original: _SafePkg_805/UnitAnimNameModifier, UnitDirectionNameModifier,
-// UnitPhaseNameModifier).
+// UnitNameModifiers.h - how the names of unit animations are built.
 //
 //     "Red" + "Archers2" + "Down" + "_Attack"  ->  RedArchers2Down_Attack
 #pragma once
 
-#include "game/framework/raster/RasterAnimation.h"
+#include "engine/raster/RasterAnimation.h"
 
 #include <array>
 #include <string>
 
 namespace takeover {
 
-    /// Color prefix + base + phase (original: UnitAnimNameModifier).
-    class UnitAnimNameModifier : public INameModifier {
+    /// Color prefix + base + phase.
+    class UnitAnimNameModifier : public kiln::INameModifier {
     public:
         static constexpr int PHASE_ID_GO = 0;
         static constexpr int PHASE_ID_DIE = 1;
@@ -30,12 +28,12 @@ namespace takeover {
         }
 
     private:
-        std::string prefix_; ///< Original: _SafeStr_2449.
-        int count_;          ///< Original: _SafeStr_2951.
+        std::string prefix_;
+        int count_;
     };
 
-    /// Base + direction (original: UnitDirectionNameModifier).
-    class UnitDirectionNameModifier : public INameModifier {
+    /// Base + direction.
+    class UnitDirectionNameModifier : public kiln::INameModifier {
     public:
         [[nodiscard]] int count() const override { return 4; }
         [[nodiscard]] std::string name(const std::string& base, int index) const override {
@@ -45,8 +43,8 @@ namespace takeover {
     };
 
     /// "Clip_" + color + base + phase: the naming of an older art set, not in
-    /// the final SWF (original: UnitPhaseNameModifier).
-    class UnitPhaseNameModifier : public INameModifier {
+    /// the final SWF.
+    class UnitPhaseNameModifier : public kiln::INameModifier {
     public:
         static constexpr int PHASE_ID_GO = 0;
         static constexpr int PHASE_ID_DIE = 1;

@@ -1,8 +1,8 @@
 #include "game/gui/ChooseProfileScreen.h"
 
 #include "game/GameStorage.h"
-#include "game/framework/Symbols.h"
-#include "game/framework/core/Trash.h"
+#include "engine/assets/Symbols.h"
+#include "engine/core/Trash.h"
 
 namespace takeover {
 
@@ -39,7 +39,7 @@ namespace takeover {
     void ChooseProfileScreen::disposeIcons() {
         for (auto& icon : icons_) {
             icon->dispose();
-            releaseLater(icon);
+            kiln::releaseLater(icon);
         }
 
         icons_.clear();
@@ -62,7 +62,7 @@ namespace takeover {
 
     void ChooseProfileScreen::initButtonsBlock() {
         GameScreen::initButtonsBlock();
-        addButton(symbols::child(panel(), "mcCloseButton"), std::nullopt, BUT_QUIT);
+        addButton(kiln::symbols::child(panel(), "mcCloseButton"), std::nullopt, BUT_QUIT);
     }
 
 } // namespace takeover

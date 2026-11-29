@@ -1,4 +1,4 @@
-// XMLData.h - the list of clips the battle animates (original: XMLData).
+// XMLData.h - the list of clips the battle animates.
 //
 // The original described them as XML snippets: <movie_clip libName=".."/>.
 // For each special unit kind it lists the 4 directions x N phases of its
@@ -6,7 +6,7 @@
 // naming rule. Then come buildings, spell effects, cursors and missiles.
 #pragma once
 
-#include "game/framework/raster/ResourceManager.h"
+#include "engine/raster/ResourceManager.h"
 
 #include <string>
 #include <vector>
@@ -19,25 +19,24 @@ namespace takeover {
 
     class XMLData {
     public:
-        /// The single instance, created on first use (original: _SafeStr_50).
+        /// The single instance, created on first use.
         static XMLData& instance();
 
-        /// "Red", "Green", "Blue", "Purple" or "Gray" (original: _SafeStr_1305).
+        /// "Red", "Green", "Blue", "Purple" or "Gray".
         static std::string raceColor(Race race);
 
-        /// Unit names of the older art set (original: _SafeStr_1308).
+        /// Unit names of the older art set.
         static std::string unitTypeName(UnitType type);
 
-        std::vector<ClipDef> battleClips;  ///< Original: _SafeStr_1644.
-        std::vector<ClipDef> preloadClips; ///< Clips rendered at startup (original: _SafeStr_1646).
+        std::vector<kiln::ClipDef> battleClips;
+        std::vector<kiln::ClipDef> preloadClips; ///< Clips rendered at startup.
 
     private:
         XMLData();
 
-        /// Lists the animations of a special unit and gives it its naming rule
-        /// (original: _SafeStr_2952).
+        /// Lists the animations of a special unit and gives it its naming rule.
         void addSpecialUnit(ArmyStat& stat, int animCount, double scale = 1);
-        void addAllUnits(); ///< _SafeStr_2955
+        void addAllUnits();
     };
 
 } // namespace takeover

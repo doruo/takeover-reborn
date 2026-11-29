@@ -1,11 +1,11 @@
 #include "game/squads/SquadIcon.h"
 
-#include "game/framework/Symbols.h"
-#include "game/framework/raster/ResourceManager.h"
+#include "engine/assets/Symbols.h"
+#include "engine/raster/ResourceManager.h"
 #include "game/level/Level.h"
 #include "game/resources/TOResManager.h"
 #include "game/sim/battle/ArmyStat.h"
-#include "game/squads/FSquad.h"
+#include "game/sim/squads/Squad.h"
 
 #include "engine/display/BitmapData.h"
 #include "engine/display/MovieClip.h"
@@ -41,11 +41,11 @@ namespace takeover {
         return "IconT" + std::to_string(techLevel) + raceChar + unit_types::toString(type) + "Class";
     }
 
-    void SquadIcon::rasterizeContents(engine::DisplayObjectContainer& container) {
-        const engine::Rectangle rect = container.getBounds(&container);
-        auto pixels = std::make_shared<engine::BitmapData>(static_cast<int>(rect.width), static_cast<int>(rect.height), true, 0);
-        pixels->draw(container, engine::Matrix::translation(-rect.x, -rect.y));
-        auto bitmap = std::make_shared<engine::Bitmap>(pixels);
+    void SquadIcon::rasterizeContents(kiln::DisplayObjectContainer& container) {
+        const kiln::Rectangle rect = container.getBounds(&container);
+        auto pixels = std::make_shared<kiln::BitmapData>(static_cast<int>(rect.width), static_cast<int>(rect.height), true, 0);
+        pixels->draw(container, kiln::Matrix::translation(-rect.x, -rect.y));
+        auto bitmap = std::make_shared<kiln::Bitmap>(pixels);
         bitmap->setX(rect.x);
         bitmap->setY(rect.y);
 
@@ -55,9 +55,9 @@ namespace takeover {
         container.addChild(bitmap);
     }
 
-    SquadIcon::SquadIcon(FSquad& squad, TOResManager& resources) : stat_(squad.getArmyStat()), resources_(&resources) {
-        icon_ = std::make_shared<engine::Sprite>();
-        view_ = std::make_shared<View>();
+    SquadIcon::SquadIcon(Squad& squad, TOResManager& resources) : stat_(squad.getArmyStat()), resources_(&resources) {
+        icon_ = std::make_shared<kiln::Sprite>();
+        view_ = std::make_shared<kiln::View>();
         body_ = createBody(squad);
         body_->addChild(view_->sprite());
         icon_->addChild(body_);
@@ -81,7 +81,7 @@ namespace takeover {
         icon_.reset();
     }
 
-    void SquadIcon::update(double timeElapsed, FSquad& squad) {
+    void SquadIcon::update(double timeElapsed, Squad& squad) {
         if (icon_ == nullptr)
             return;
 
@@ -108,11 +108,11 @@ namespace takeover {
         }
     }
 
-    std::shared_ptr<engine::Sprite> SquadIcon::createBody(FSquad& squad) {
+    std::shared_ptr<kiln::Sprite> SquadIcon::createBody(Squad& squad) {
         const ArmyStat& stat = *squad.getArmyStat();
-        auto body = std::make_shared<engine::Sprite>();
-        round_ = symbols::create("SquadRoundIconClass");
-        if (auto* color = symbols::child(*round_, "mcColor"))
+        auto body = std::make_shared<kiln::Sprite>();
+        round_ = kiln::symbols::create("SquadRoundIconClass");
+        if (auto* color = kiln::symbols::child(*round_, "mcColor"))
             color->gotoAndStop(raceColorFrame(stat.side));
 
         body->addChild(round_);
@@ -120,8 +120,8 @@ namespace takeover {
         setActionStatus(squad.getActionState());
         showMorale(squad.getMoraleStatus());
         const std::string iconClass = unitIconClass(stat.unitType, stat.side, stat.techLevel);
-        if (symbols::exists(iconClass)) {
-            std::shared_ptr<engine::MovieClip> portrait = symbols::create(iconClass);
+        if (kiln::symbols::exists(iconClass)) {
+            std::shared_ptr<kiln::MovieClip> portrait = kiln::symbols::create(iconClass);
             rasterizeContents(*portrait);
             body->addChild(portrait);
         }
@@ -129,8 +129,8 @@ namespace takeover {
         return body;
     }
 
-    std::shared_ptr<SpriteAnimation> SquadIcon::addAnimation(const std::string& key, double delay) {
-        std::shared_ptr<SpriteAnimation> animation = resources_->createAnimation(key);
+    std::shared_ptr<kiln::SpriteAnimation> SquadIcon::addAnimation(const std::string& key, double delay) {
+        std::shared_ptr<kiln::SpriteAnimation> animation = resources_->createAnimation(key);
         animation->setDelay(delay);
         animation->update(delay);
         view_->addImage(*animation);
@@ -182,7 +182,7 @@ namespace takeover {
         if (view_ == nullptr)
             return;
 
-        if (auto* stars = symbols::child(*round_, "_-Rk"))
+        if (auto* stars = kiln::symbols::child(*round_, "_-Rk"))
             stars->gotoAndStop(level + 1);
 
         const char* key = nullptr;
@@ -236,7 +236,7 @@ namespace takeover {
         showAction(status);
     }
 
-    void SquadIcon::makelevelUP(int level) {
+    void SquadIcon::levelUp(int level) {
         removeLevel();
         showLevel(level);
     }

@@ -1,6 +1,4 @@
-// PlayerStatPanel.h - rank, XP bar and free edicts of the selected campaign
-// (original: _SafePkg_3473/PlayerStatPanel, its definition _SafeStr_3461 is
-// folded into the constructor).
+// PlayerStatPanel.h - rank, XP bar and free edicts of the selected campaign.
 #pragma once
 
 #include "engine/display/MovieClip.h"
@@ -13,11 +11,11 @@ namespace takeover {
 
     class PlayerStatPanel {
     public:
-        PlayerStatPanel(engine::MovieClip* panel, Profile& profile);
-        void refresh(); ///< _SafeStr_3470
+        PlayerStatPanel(kiln::MovieClip* panel, Profile& profile);
+        void refresh();
 
     private:
-        std::shared_ptr<engine::MovieClip> panel_;
+        std::shared_ptr<kiln::MovieClip> panel_;
         Profile* profile_;
     };
 

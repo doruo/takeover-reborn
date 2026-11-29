@@ -1,5 +1,4 @@
-// CampaignScreens.h - choosing a campaign and its map (original:
-// gui/ChooseCompaignScreen and gui/GlobalMapScreen).
+// CampaignScreens.h - choosing a campaign and its map.
 #pragma once
 
 #include "game/gui/GameScreen.h"
@@ -7,20 +6,20 @@
 
 namespace takeover {
 
-    class ChooseCompaignScreen : public GameScreen {
+    class ChooseCampaignScreen : public GameScreen {
     public:
         // The campaign buttons report CompanyInfo ids (0..2).
         static constexpr int BUT_QUIT = 3;
         static constexpr int BUT_DEEDS = 4;
         static constexpr int BUT_TALES = 5;
 
-        explicit ChooseCompaignScreen(std::shared_ptr<GameScreenDef> def);
+        explicit ChooseCampaignScreen(std::shared_ptr<GameScreenDef> def);
 
     protected:
         void initButtonsBlock() override;
 
     private:
-        Button* addCampaignButton(engine::MovieClip* clip, int companyId); ///< _SafeStr_3485
+        Button* addCampaignButton(kiln::MovieClip* clip, int companyId);
         GameScreenDef* def() const { return static_cast<GameScreenDef*>(def_.get()); }
     };
 
@@ -33,8 +32,8 @@ namespace takeover {
 
         explicit GlobalMapScreen(std::shared_ptr<GameScreenDef> def);
 
-        /// The mission chosen with "TO BATTLE" (original: _SafeStr_754).
-        Signal<int> signalLevel;
+        /// The mission chosen with "TO BATTLE".
+        kiln::Signal<int> signalLevel;
 
     protected:
         void customDispose() override;
@@ -44,19 +43,19 @@ namespace takeover {
 
     private:
         GameScreenDef* def() const { return static_cast<GameScreenDef*>(def_.get()); }
-        engine::MovieClip* mapClip() const { return clip("_-Lt"); } ///< The campaign's map (_SafeStr_3433).
-        void createLevelButtons();   ///< _SafeStr_3504
-        void disposeLevelButtons();  ///< _SafeStr_3503
-        void onLevelClick(Button* button);                         ///< _SafeStr_3499
-        void showLevelInfo(double x, double y, int levelNum);      ///< _SafeStr_3500
-        void onToBattle(Button* button);                           ///< _SafeStr_3498
-        void onInfoBackClick(engine::MouseEvent&);                 ///< _SafeStr_3496
-        void hideLevelInfo();                                      ///< _SafeStr_3497
+        kiln::MovieClip* mapClip() const { return clip("_-Lt"); } ///< The campaign's map.
+        void createLevelButtons();
+        void disposeLevelButtons();
+        void onLevelClick(Button* button);
+        void showLevelInfo(double x, double y, int levelNum);
+        void onToBattle(Button* button);
+        void onInfoBackClick(kiln::MouseEvent&);
+        void hideLevelInfo();
 
         Profile* profile_ = nullptr;
         std::unique_ptr<PlayerStatPanel> statPanel_;
         std::vector<std::shared_ptr<Button>> levelButtons_;
-        std::shared_ptr<engine::MovieClip> infoPanel_; ///< LevelInfoPanelClass
+        std::shared_ptr<kiln::MovieClip> infoPanel_; ///< LevelInfoPanelClass
         std::shared_ptr<Button> toBattle_;
     };
 

@@ -1,0 +1,146 @@
+// The spells. Their order sets their icon frames.
+//
+// slot          position in the spell bar, 4 for the ultimate power
+// cost          mana. power and time depend on the spell, time in seconds
+// unlockedBy    the edict value that makes the spell available
+// powerEdict    edict value that raises the power, in percent
+// durationEdict edict value added to the time
+// effect        what casting does, see level/Level.cpp. banner and summon
+//               take their clips or unit from the fields of the same name
+// aiTarget      where the computer casts it, see sim/level/LevelAi.cpp
+// clips         effects rendered before the battle starts
+// announcement  clip shown before an ultimate power strikes
+[
+    {
+        "id": "lords_judgement", "name": "LORD'S JUDGEMENT", "race": "Westaria", "slot": 1, "type": "spell", "cost": 150, "radius": 75, "power": 60, "time": 30,
+        "hint": "Damages enemy units in a selected area",
+        "unlockedBy": "LORDS_JUDGEMENT",
+        "powerEdict": "LORDS_JUDGEMENT_DAMAGE",
+        "effect": "lordsJudgement",
+        "sound": "lords_judgement",
+        "aiTarget": "enemySquad",
+        "clips": ["SpellThunderClass", "CursorOn_LordsJudgementClass", "CursorOff_LordsJudgementClass"]
+    },
+    {
+        "id": "banner_of_consecration", "name": "BANNER OF CONSECRATION", "race": "Westaria", "slot": 2, "type": "banner", "cost": 50, "radius": 75, "power": 10, "time": 12,
+        "hint": "Heals and resurrects your units",
+        "unlockedBy": "BANNER_OF_CONSECRATION",
+        "effect": "banner",
+        "banner": { "aura": "BannerAuraHealClass", "flag": "BannerHealClass", "kind": "heal" },
+        "aiTarget": "woundedOwn",
+        "clips": ["BannerAuraHealClass", "BannerHealClass", "CursorOn_HealClass", "CursorOff_HealClass"]
+    },
+    {
+        "id": "banner_of_heroism", "name": "BANNER OF HEROISM", "race": "Westaria", "slot": 3, "type": "banner", "cost": 70, "radius": 75, "power": 2, "time": 12,
+        "hint": "All your nearby squads enter into Heroic state (a squad causes 1.5x damage in Heroic state)",
+        "unlockedBy": "BANNER_OF_HEROISM",
+        "effect": "banner",
+        "banner": { "aura": "BannerAuraHeroismClass", "flag": "BannerHeroismClass", "kind": "heroism" },
+        "aiTarget": "shakenOwn",
+        "clips": ["BannerAuraHeroismClass", "BannerHeroismClass", "CursorOn_HeroismClass", "CursorOff_HeroismClass"]
+    },
+    {
+        "id": "sign_of_the_advent", "name": "SIGN OF THE ADVENT", "race": "Westaria", "slot": 4, "type": "ultimate", "cost": 1, "radius": 0, "power": 0, "time": 0,
+        "hint": "Temporarily summons Lord's Avatar into the battlefield",
+        "announcement": "UltimateMessage1Class",
+        "effect": "summon",
+        "summon": "avatar"
+    },
+    {
+        "id": "summon_stoneworms", "name": "SUMMON STONEWORMS", "race": "Khaganate", "slot": 1, "type": "spell", "cost": 100, "radius": 75, "power": 8, "time": 10,
+        "hint": "Stoneworms damage the enemy units in a selected area",
+        "unlockedBy": "SUMMON_STONEWORMS",
+        "effect": "stoneworms",
+        "sound": "summon_stoneworms",
+        "aiTarget": "enemyNodeOfFightingSquad",
+        "clips": ["StoneWormsEffectClass", "StonewormsExplosionEffect", "CursorOn_StoneWormClass", "CursorOff_StoneWormClass"]
+    },
+    {
+        "id": "disentomb", "name": "DISENTOMB", "race": "Khaganate", "slot": 2, "type": "spell", "cost": 250, "radius": 75, "power": 3, "time": 0,
+        "hint": "Summons Immortals squad",
+        "unlockedBy": "DISENTOMB",
+        "effect": "disentomb",
+        "sound": "disentomb",
+        "aiTarget": "nowhere",
+        "clips": ["RaiseDeadSpellEffectClass", "CursorOn_DisentombClass", "CursorOff_DisentombClass"]
+    },
+    {
+        "id": "banner_of_bloodlust", "name": "BANNER OF BLOODLUST", "race": "Khaganate", "slot": 3, "type": "banner", "cost": 50, "radius": 75, "power": 4, "time": 12,
+        "hint": "Increases the damage caused by your units",
+        "unlockedBy": "BANNER_OF_BLOODLUST",
+        "effect": "banner",
+        "banner": { "aura": "BannerEffectBloodlustClass", "flag": "BannerBloodlustClass", "kind": "bloodlust" },
+        "aiTarget": "ownFightingSquad",
+        "clips": ["BannerEffectBloodlustClass", "BannerBloodlustClass", "CursorOn_BloodlustClass", "CursorOff_BloodlustClass"]
+    },
+    {
+        "id": "cataclysm", "name": "CATACLYSM", "race": "Khaganate", "slot": 4, "type": "ultimate", "cost": 1, "radius": 150, "power": 8, "time": 0,
+        "hint": "Hail of meteors causes great damage to all of the enemy's squads and strongholds and average damage to yours.",
+        "announcement": "UltimateMessage2Class"
+    },
+    {
+        "id": "ice_blast", "name": "ICE BLAST", "race": "Cult", "slot": 1, "type": "spell", "cost": 100, "radius": 75, "power": 6, "time": 5,
+        "hint": "Temporarily freezes the enemy squads in a selected area",
+        "unlockedBy": "ICE_BLAST",
+        "durationEdict": "FREEZE_DURATION",
+        "effect": "iceBlast",
+        "sound": "ice_blast",
+        "aiTarget": "enemyFightingOwn",
+        "clips": ["IceBlastEffectClass", "IceBlastExplosionClass", "CursorOff_IceBlastClass"]
+    },
+    {
+        "id": "frost_enchantment", "name": "FROST ENCHANTMENT", "race": "Cult", "slot": 2, "type": "spell", "cost": 150, "radius": 75, "power": 25, "time": 10,
+        "hint": "Enchants your squads in a selected area to temporarily cause the max damage and get 25% less damage from the enemy attacks",
+        "unlockedBy": "FROST_ENCHANTMENT",
+        "effect": "frostEnchantment",
+        "sound": "frost_enchantment",
+        "aiTarget": "ownFightingSquad",
+        "clips": ["FrostEncahntmentEffectClass", "CursorOn_MistyClonesClass", "CursorOff_MistyClonesClass"]
+    },
+    {
+        "id": "banner_of_liberation", "name": "BANNER OF LIBERATION", "race": "Cult", "slot": 3, "type": "banner", "cost": 50, "radius": 75, "power": 3, "time": 12,
+        "hint": "Protects your nearby units from any negative magic effects",
+        "unlockedBy": "BANNER_OF_LIBERATION",
+        "effect": "banner",
+        "banner": { "aura": "BannerLiberationEffectClass", "flag": "BannerLiberationClass", "kind": "liberation" },
+        "aiTarget": "ownFightingSquad",
+        "clips": ["BannerLiberationClass", "BannerLiberationEffectClass", "CursorOn_LiberationClass", "CursorOff_LiberationClass"]
+    },
+    {
+        "id": "grand_transformation", "name": "GRAND TRANSFORMATION", "race": "Cult", "slot": 4, "type": "ultimate", "cost": 1, "radius": 0, "power": 20, "time": 0,
+        "hint": "Destroys a random half of the enemy units giving your mana and gold for the destroyed units",
+        "announcement": "UltimateMessage4Class"
+    },
+    {
+        "id": "terror", "name": "TERROR", "race": "Empire", "slot": 1, "type": "spell", "cost": 100, "radius": 75, "power": 1, "time": 0,
+        "hint": "Frightens the enemy squads (they become Frightened or lose their Heroism)",
+        "unlockedBy": "TERROR",
+        "effect": "terror",
+        "sound": "terror",
+        "aiTarget": "braveEnemy",
+        "clips": ["TerrorSpellEffectClass", "TerrorFlyingBatEffectClass", "TerrorSplashEffectClass"]
+    },
+    {
+        "id": "raise_the_dead", "name": "RAISE THE DEAD", "race": "Empire", "slot": 2, "type": "spell", "cost": 250, "radius": 75, "power": 1, "time": 0,
+        "hint": "Summons an undead infantry or archers squad",
+        "unlockedBy": "RAISE_THE_DEAD",
+        "effect": "raiseDead",
+        "sound": "disentomb",
+        "aiTarget": "nowhere",
+        "clips": ["RaiseDeadSpellEffectClass"]
+    },
+    {
+        "id": "banner_of_desecration", "name": "BANNER OF DESECRATION", "race": "Empire", "slot": 3, "type": "banner", "cost": 75, "radius": 75, "power": 10, "time": 12,
+        "hint": "Heals and resurrects your units",
+        "unlockedBy": "BANNER_OF_DESECRATION",
+        "effect": "banner",
+        "banner": { "aura": "BannerAuraDesecrationClass", "flag": "BannerDesecrationClass", "kind": "heal" },
+        "aiTarget": "woundedOwn",
+        "clips": ["BannerAuraDesecrationClass", "BannerDesecrationClass"]
+    },
+    {
+        "id": "call_of_the_grave", "name": "CALL OF THE GRAVE", "race": "Empire", "slot": 4, "type": "ultimate", "cost": 1, "radius": 0, "power": 2, "time": 0,
+        "hint": "Turns 1 to 3 random living enemy squads into the matching undead squads",
+        "announcement": "UltimateMessage3Class"
+    }
+]

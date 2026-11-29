@@ -49,48 +49,9 @@ namespace takeover {
     }
 
     void XMLData::addAllUnits() {
-        addSpecialUnit(ArmyStat::TREBUCHET_T1_D, 3, 0.8);
-        addSpecialUnit(ArmyStat::GUARDS, 3);
-        addSpecialUnit(ArmyStat::SWORDSMEN, 3);
-        addSpecialUnit(ArmyStat::LEGIONARIES, 4);
-        addSpecialUnit(ArmyStat::UNDYING_ARCHERS, 4);
-        addSpecialUnit(ArmyStat::ZOMBIE_WARRIORS, 3);
-        addSpecialUnit(ArmyStat::KNIGHTS, 3);
-        addSpecialUnit(ArmyStat::ACOLYTES, 4);
-        addSpecialUnit(ArmyStat::ASSASSINS, 6);
-        addSpecialUnit(ArmyStat::MONKS, 4);
-        addSpecialUnit(ArmyStat::SHADES, 5);
-        addSpecialUnit(ArmyStat::UNDYING_ASSASSINS, 5);
-        addSpecialUnit(ArmyStat::WIZARDS, 4);
-        addSpecialUnit(ArmyStat::ZEALOTS, 4);
-        addSpecialUnit(ArmyStat::OGRE, 3);
-        addSpecialUnit(ArmyStat::NOMADS, 4);
-        addSpecialUnit(ArmyStat::GUNSMITHS, 4);
-        addSpecialUnit(ArmyStat::ARCHERS, 4);
-        addSpecialUnit(ArmyStat::HUNTERS, 4);
-        addSpecialUnit(ArmyStat::SKELETON_ARCHERS, 4);
-        addSpecialUnit(ArmyStat::TREBUCHET_T1_B, 3, 0.8);
-        addSpecialUnit(ArmyStat::TREBUCHET_T1_W, 3, 0.8);
-        addSpecialUnit(ArmyStat::POISON_CATAPULT_T2_D, 3, 0.8);
-        addSpecialUnit(ArmyStat::TREBUCHET_T1_E, 3, 0.8);
-        addSpecialUnit(ArmyStat::POISON_CATAPULT_T2_E, 3, 0.8);
-        addSpecialUnit(ArmyStat::REBELS, 3);
-        addSpecialUnit(ArmyStat::LANCERS, 3);
-        addSpecialUnit(ArmyStat::WARRIORS, 3);
-        addSpecialUnit(ArmyStat::UNDYING_WARRIORS, 3);
-        addSpecialUnit(ArmyStat::UNDYING_HORSEMEN, 3);
-        addSpecialUnit(ArmyStat::DARK_KNIGHTS, 3);
-        addSpecialUnit(ArmyStat::CROSSBOWMEN, 4);
-        addSpecialUnit(ArmyStat::GUNBOTS, 4);
-        addSpecialUnit(ArmyStat::GIANTBOTS, 4, 1);
-        addSpecialUnit(ArmyStat::CHAMPIONS, 3);
-        addSpecialUnit(ArmyStat::MYRMIDONS, 3);
-        addSpecialUnit(ArmyStat::DRAGON_LANCERS, 3, 0.9);
-        addSpecialUnit(ArmyStat::SERPENT_ARCHERS, 4);
-        addSpecialUnit(ArmyStat::RAIDERS, 4);
-        addSpecialUnit(ArmyStat::IMMORTALS, 3);
-        addSpecialUnit(ArmyStat::ANCIENT_RAIDERS, 3);
-        addSpecialUnit(ArmyStat::AVATAR, 3);
+        for (ArmyStat& stat : ArmyStat::all())
+            if (stat.animFrames > 0)
+                addSpecialUnit(stat, stat.animFrames, stat.animScale);
 
         // Units without a naming rule would use the older art set ("Clip_..."),
         // which the final game no longer has: every unit has a rule above.

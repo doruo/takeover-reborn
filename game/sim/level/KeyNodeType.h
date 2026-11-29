@@ -1,5 +1,4 @@
-// KeyNodeType.h - the kinds of strongholds (original: Haxe enum
-// level/_SafeStr_1334). Values are the enum indexes.
+// KeyNodeType.h - the kinds of strongholds. Values are the enum indexes.
 #pragma once
 
 namespace takeover {

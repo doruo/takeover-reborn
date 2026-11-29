@@ -1,5 +1,4 @@
-// SupplyBuildingType.h - what can be built on a build place (original:
-// Haxe enum level/_SafeStr_1323). Values are the enum indexes.
+// SupplyBuildingType.h - what can be built on a build place. Values are the enum indexes.
 #pragma once
 
 namespace takeover {

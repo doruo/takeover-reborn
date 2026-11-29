@@ -1,5 +1,4 @@
-// ITarget.h - what a soldier can attack: another soldier or a stronghold
-// (original: interface _SafePkg_805/_SafeStr_1128 and enum _SafeStr_1148).
+// ITarget.h - what a soldier can attack: another soldier or a stronghold.
 #pragma once
 
 #include "game/sim/base/Point2D.h"
@@ -14,19 +13,19 @@ namespace takeover {
     public:
         virtual ~ITarget() = default;
 
-        /// A soldier starts fighting this target (original: _SafeStr_1482).
+        /// A soldier starts fighting this target.
         virtual void onTargetedBy(Unit& attacker) = 0;
 
-        /// A melee blow lands (original: _SafeStr_1480).
+        /// A melee blow lands.
         virtual void onMeleeHitBy(Unit& attacker) = 0;
 
-        /// A missile lands (original: _SafeStr_1481).
+        /// A missile lands.
         virtual void onMissileHitBy(Unit& attacker) = 0;
 
-        /// Destroyed or dead (original: _SafeStr_991).
+        /// Destroyed or dead.
         [[nodiscard]] virtual bool isDestroyed() const = 0;
-        [[nodiscard]] virtual TargetType getTargetType() const = 0; ///< _SafeStr_1210
-        [[nodiscard]] virtual double getHitRadius() const = 0;     ///< _SafeStr_1479
+        [[nodiscard]] virtual TargetType getTargetType() const = 0;
+        [[nodiscard]] virtual double getHitRadius() const = 0;
         [[nodiscard]] virtual Point2D getPosition() const = 0;
     };
 

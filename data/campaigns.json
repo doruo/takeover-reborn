@@ -1,0 +1,257 @@
+// The campaigns and their missions.
+//
+// map        the level clip of the asset pack, Level<map>Class
+// xp         experience earned by the first victory
+// enemies    the computer players, with the edicts they get on top of
+//            their race's starting ones (edict id and level)
+// startGold  replaces start.gold for this mission
+{
+    "medalTimes": { "gold": 330, "silver": 570 },
+    "start": { "gold": 250, "mana": 100 },
+    "rankXp": [1000, 2200, 3800, 6000, 9000, 13000, 18200, 24800, 33000, 43000, 55000, 69200, 85800, 105000],
+
+    "campaigns": [
+        {
+            "name": "Duchy of Westaria",
+            "race": "Westaria",
+            "levels": [
+                {
+                    "map": 1,
+                    "caption": "Enemy At The Gate",
+                    "text": "The Duchy of Westaria is located on the western islands. It was always safe from the troubles of the continent. But here they come.",
+                    "xp": 1000,
+                    "enemies": [
+                        { "race": "Empire" }
+                    ]
+                },
+                {
+                    "map": 2,
+                    "caption": "Havoc",
+                    "text": "The Crimson Horde was conquered by the Empire ages ago but they never were fully bent. Havoc reigns in Rivadis. And these barbarians are trying to seize our land.",
+                    "xp": 1500,
+                    "startGold": 550,
+                    "enemies": [
+                        { "race": "Khaganate" }
+                    ]
+                },
+                {
+                    "map": 3,
+                    "caption": "A Swift Thrust",
+                    "text": "We wage a crusade against the filth in the name of The Lord. City of Westport is well fortified against a direct attack. But we can use limited forces to create a springboard for our advancement on the continent.",
+                    "xp": 1750,
+                    "enemies": [
+                        { "race": "Empire", "edicts": {"TERROR": 1} }
+                    ]
+                },
+                {
+                    "map": 4,
+                    "caption": "A New Rival",
+                    "text": "We must cut Wesport off from the Capital. But the recons report that the rebels from the North were seen there and they are practicing forbidden magic. Our duty is to destroy them along with the necromancers!",
+                    "xp": 2000,
+                    "enemies": [
+                        { "race": "Empire", "edicts": {"BANNER_OF_DESECRATION": 1, "TERROR": 1, "ARCHERS_TIER": 1} },
+                        { "race": "Cult", "edicts": {"ICE_BLAST": 1, "INFANTRY_TIER": 1, "ARCHERS_TIER": 1} }
+                    ]
+                },
+                {
+                    "map": 5,
+                    "caption": "Storm Of Westport",
+                    "text": "Our forces on the continent have to fight on two fronts these days. Moreover we have to deal with the Horde too! The only way out is to attack Westport and seize it to secure the transfer of the reinforcement.",
+                    "xp": 3000,
+                    "enemies": [
+                        { "race": "Empire", "edicts": {"BANNER_OF_DESECRATION": 1, "TERROR": 1, "ARCHERS_TIER": 1, "INFANTRY_TIER": 1} },
+                        { "race": "Khaganate", "edicts": {"BANNER_OF_BLOODLUST": 1, "CAVALRY_TIER": 1, "SUMMON_STONEWORMS": 1} }
+                    ]
+                },
+                {
+                    "map": 6,
+                    "caption": "It's Our Land",
+                    "text": "The Horde still threatens us from the west coast. Let's wipe them out from the lands granted to us by The Lord!",
+                    "xp": 1000,
+                    "enemies": [
+                        { "race": "Khaganate", "edicts": {"BANNER_OF_BLOODLUST": 1, "CAVALRY_TIER": 1, "SUMMON_STONEWORMS": 1, "INFANTRY_TIER": 1} }
+                    ]
+                },
+                {
+                    "map": 7,
+                    "caption": "Chaos of Battle",
+                    "text": "Before we attack the Capital we have to complete the outflanking of the left wing. Necromancers are fighting against the northern Cult in these snowy lands. Let's annihilate both of them with one strike!",
+                    "xp": 1000,
+                    "enemies": [
+                        { "race": "Empire", "edicts": {"BANNER_OF_DESECRATION": 1, "TERROR": 1, "ARCHERS_TIER": 1, "INFANTRY_TIER": 1, "DISENTOMB": 1, "MAGIC_TIER": 1, "SIEGE_TIER": 1} },
+                        { "race": "Cult", "edicts": {"ICE_BLAST": 1, "INFANTRY_TIER": 1, "ARCHERS_TIER": 1, "FROST_ENCHANTMENT": 1, "MAGIC_TIER": 1} }
+                    ]
+                },
+                {
+                    "map": 8,
+                    "caption": "Hail the Empire!",
+                    "text": "The Empire of Rivadis must get rid of necromancers and regenerate. Hail to the new Empire, hail to the new Emperor! For the Lord's sake!",
+                    "xp": 1000,
+                    "enemies": [
+                        { "race": "Empire", "edicts": {"BANNER_OF_DESECRATION": 1, "TERROR": 1, "ARCHERS_TIER": 1, "INFANTRY_TIER": 1, "DISENTOMB": 1, "MAGIC_TIER": 1, "SIEGE_TIER": 1, "CAVALRY_TIER": 1} }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Crimson Horde",
+            "race": "Khaganate",
+            "levels": [
+                {
+                    "map": 11,
+                    "caption": "It's Not Over Yet!",
+                    "text": "The Horde was defeated and fled in disgrace. But the new khan will lead our warriors to the new victories. We shall requite and our rivals will shed their blood. If they have blood...",
+                    "xp": 1000,
+                    "enemies": [
+                        { "race": "Empire" }
+                    ]
+                },
+                {
+                    "map": 12,
+                    "caption": "Revenge",
+                    "text": "The prophets foresee a great victory. Westarian cowards won't hide behind the thick walls. We'll pillage their towns and temples and enslave their wives.",
+                    "xp": 1500,
+                    "enemies": [
+                        { "race": "Westaria", "edicts": {"BANNER_OF_CONSECRATION": 1} }
+                    ]
+                },
+                {
+                    "map": 13,
+                    "caption": "To the East",
+                    "text": "Once the lands on the east were our forefathers' homeland. We can't let the Empire possess it any longer. We'll get it back as we are stronger!",
+                    "xp": 1750,
+                    "enemies": [
+                        { "race": "Empire", "edicts": {"BANNER_OF_DESECRATION": 1, "TERROR": 1} }
+                    ]
+                },
+                {
+                    "map": 14,
+                    "caption": "Tame The Undead",
+                    "text": "The necromancers built their magical laboratories on the eastern cape. We must seize them all before the northern wizards do that.",
+                    "xp": 2000,
+                    "enemies": [
+                        { "race": "Empire", "edicts": {"BANNER_OF_DESECRATION": 1, "TERROR": 1} }
+                    ]
+                },
+                {
+                    "map": 15,
+                    "caption": "Divide And Conquer",
+                    "text": "The remnants of Undead flee from The Horde to the lands of these silly wizards. Let's strike the weakened northerners with what our shamans have created.",
+                    "xp": 3000,
+                    "enemies": [
+                        { "race": "Empire", "edicts": {"BANNER_OF_DESECRATION": 1, "TERROR": 1, "ARCHERS_TIER": 1, "INFANTRY_TIER": 1} },
+                        { "race": "Cult", "edicts": {"ICE_BLAST": 1, "INFANTRY_TIER": 1, "ARCHERS_TIER": 1} }
+                    ]
+                },
+                {
+                    "map": 16,
+                    "caption": "The Rich North",
+                    "text": "These lands are famous for the riches hidden here. We will seize the mines of The Cult and force the wizards to mine gold and gems for us.",
+                    "xp": 1000,
+                    "enemies": [
+                        { "race": "Cult", "edicts": {"ICE_BLAST": 1, "INFANTRY_TIER": 1, "ARCHERS_TIER": 1, "FROST_ENCHANTMENT": 1} }
+                    ]
+                },
+                {
+                    "map": 17,
+                    "caption": "Dark Secrets",
+                    "text": "Our shamans conceived the secrets of the Empire's necromancers and our forefathers are now fighting on our side. The Empire must take these secrets to the grave – these secrets now belong to us!",
+                    "xp": 1000,
+                    "enemies": [
+                        { "race": "Empire", "edicts": {"BANNER_OF_DESECRATION": 1, "TERROR": 1, "ARCHERS_TIER": 1, "INFANTRY_TIER": 1, "DISENTOMB": 1, "MAGIC_TIER": 1, "SIEGE_TIER": 1} },
+                        { "race": "Cult", "edicts": {"ICE_BLAST": 1, "INFANTRY_TIER": 1, "ARCHERS_TIER": 1, "FROST_ENCHANTMENT": 1, "MAGIC_TIER": 1} }
+                    ]
+                },
+                {
+                    "map": 18,
+                    "caption": "Revival",
+                    "text": "The Capital of The Empire. The very Empire which have been killing us for ages. This is the time for the Great Khan to rule over all the lands and all the creatures, both alive and dead.",
+                    "xp": 1000,
+                    "enemies": [
+                        { "race": "Westaria", "edicts": {"BANNER_OF_CONSECRATION": 1, "LORDS_JUDGEMENT": 1, "INFANTRY_TIER": 2, "ARCHERS_TIER": 1, "CAVALRY_TIER": 1} }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Icedales Cult",
+            "race": "Cult",
+            "levels": [
+                {
+                    "map": 21,
+                    "caption": "The World's Edge",
+                    "text": "The Empire enslaved us, the church persecuted our wizards, the steppe barbarians plundered our towns. And when the time came to fight for our freedom we were defeated. We hadn't enough experience, but the Cult evolves.",
+                    "xp": 1000,
+                    "enemies": [
+                        { "race": "Empire" }
+                    ]
+                },
+                {
+                    "map": 22,
+                    "caption": "The Empire's End",
+                    "text": "Alarming reports came from our spies in the Capital: Khan and his shamans are corrupted by necromancy. They sacrifice their enemies and resurrect them. We have to get rid of the Imperial forces' remnants in our homelands.",
+                    "xp": 1500,
+                    "enemies": [
+                        { "race": "Empire" }
+                    ]
+                },
+                {
+                    "map": 23,
+                    "caption": "Friend Or Foe?",
+                    "text": "Westaria could be our ally but the fanatic templars don't let our envoy reach the Duke, who is now the Emperor. They hate us even more than they hate the undeads. Let's fight for a free life!",
+                    "xp": 1750,
+                    "enemies": [
+                        { "race": "Westaria", "edicts": {"BANNER_OF_CONSECRATION": 1, "INFANTRY_TIER": 1} }
+                    ]
+                },
+                {
+                    "map": 24,
+                    "caption": "New Plague",
+                    "text": "Dreadful news comes from The Capital. Undeads crawl from the city. Resurrected Horde warriors rose against their masters. We must stop the undead invasion on our borders.",
+                    "xp": 2000,
+                    "enemies": [
+                        { "race": "Empire", "edicts": {"BANNER_OF_DESECRATION": 1, "TERROR": 1, "ARCHERS_TIER": 1} },
+                        { "race": "Khaganate", "edicts": {"BANNER_OF_BLOODLUST": 1, "CAVALRY_TIER": 1, "SUMMON_STONEWORMS": 1} }
+                    ]
+                },
+                {
+                    "map": 25,
+                    "caption": "Light And Magic",
+                    "text": "We have finally allied with the Westarians. Now we can send all the forces to the east and the Westarian army will strike from the south. We'd better hurry up – our forces on the Capital outskirts are exhausted.",
+                    "xp": 3000,
+                    "enemies": [
+                        { "race": "Empire", "edicts": {"BANNER_OF_DESECRATION": 1, "TERROR": 1, "ARCHERS_TIER": 1, "INFANTRY_TIER": 1} },
+                        { "race": "Khaganate", "edicts": {"BANNER_OF_BLOODLUST": 1, "CAVALRY_TIER": 1, "SUMMON_STONEWORMS": 1} }
+                    ]
+                },
+                {
+                    "map": 26,
+                    "caption": "Remedy",
+                    "text": "No one should play with the dark forces. The shamans of Horde believed that these forces obeyed them but they didn't have enough strength. The plague devours the Horde from within. We'll bring the remedy to them.",
+                    "xp": 1000,
+                    "enemies": [
+                        { "race": "Khaganate", "edicts": {"BANNER_OF_BLOODLUST": 1, "INFANTRY_TIER": 1, "CAVALRY_TIER": 1, "SUMMON_STONEWORMS": 1} }
+                    ]
+                },
+                {
+                    "map": 27,
+                    "caption": "Close The Circle",
+                    "text": "The lands which are not controlled by the Alliance are abundant in undeads. We will strike together with the Westarians and encircle The Capital.",
+                    "xp": 1000,
+                    "enemies": [
+                        { "race": "Empire", "edicts": {"BANNER_OF_DESECRATION": 1, "TERROR": 1, "ARCHERS_TIER": 1, "INFANTRY_TIER": 1, "DISENTOMB": 1, "MAGIC_TIER": 1, "SIEGE_TIER": 1} }
+                    ]
+                },
+                {
+                    "map": 28,
+                    "caption": "The Final Battle",
+                    "text": "We'll meet the Westarians in the battlefield again but now we'll fight shoulder to shoulder. Let the combined light of The Lord and Northern Magic wipe the undeads out from our world forever!",
+                    "xp": 1000,
+                    "enemies": [
+                        { "race": "Empire", "edicts": {"BANNER_OF_DESECRATION": 1, "TERROR": 1, "ARCHERS_TIER": 1, "INFANTRY_TIER": 1, "DISENTOMB": 1, "MAGIC_TIER": 1, "SIEGE_TIER": 1, "CAVALRY_TIER": 1} }
+                    ]
+                }
+            ]
+        }
+    ]
+}

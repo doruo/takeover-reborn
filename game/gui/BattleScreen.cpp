@@ -2,7 +2,7 @@
 
 #include "game/GameBattle.h"
 #include "game/data/LevelInfo.h"
-#include "game/framework/Symbols.h"
+#include "engine/assets/Symbols.h"
 #include "game/level/Level.h"
 #include "game/media/MusicConst.h"
 #include "game/progress/Badges.h"
@@ -45,9 +45,9 @@ namespace takeover {
     }
 
     void BattlePauseScreen::initQuestion() {
-        question_ = symbols::create("scrYesVsNoClass");
-        no_ = std::make_shared<Button>(ButtonDef::make(sharedClip(symbols::child(*question_, "butNo")), "NO"));
-        yes_ = std::make_shared<Button>(ButtonDef::make(sharedClip(symbols::child(*question_, "butYes")), "YES"));
+        question_ = kiln::symbols::create("scrYesVsNoClass");
+        no_ = std::make_shared<Button>(ButtonDef::make(sharedClip(kiln::symbols::child(*question_, "butNo")), "NO"));
+        yes_ = std::make_shared<Button>(ButtonDef::make(sharedClip(kiln::symbols::child(*question_, "butYes")), "YES"));
     }
 
     void BattlePauseScreen::disposeQuestion() {
@@ -67,10 +67,10 @@ namespace takeover {
         question_.reset();
     }
 
-    void BattlePauseScreen::ask(const std::string& message, Signal<>* onYes) {
-        // The message field of the question window (_SafeStr_3168 is "_-Mq").
+    void BattlePauseScreen::ask(const std::string& message, kiln::Signal<>* onYes) {
+        // The message field of the question window (is "_-Mq").
         for (int i = 0; i < question_->numChildren(); ++i)
-            if (auto* field = symbols::child<engine::TextField>(question_->getChildAt(i), "txtField"))
+            if (auto* field = kiln::symbols::child<kiln::TextField>(question_->getChildAt(i), "txtField"))
                 field->setHtmlText(message);
         pendingYes_ = onYes;
 
@@ -97,7 +97,7 @@ namespace takeover {
     HelpScreen::HelpScreen(GameBattle& battle, int levelId) : levelId_(levelId) {
         if (levelId_ >= 3) {
             // No tutorial: an empty sprite.
-            image_ = std::make_shared<engine::Sprite>();
+            image_ = std::make_shared<kiln::Sprite>();
             return;
         }
 
@@ -117,11 +117,11 @@ namespace takeover {
 
     void HelpScreen::initVisualBlock() {
         GameScreen::initVisualBlock();
-        panel_ = dynamic_cast<engine::MovieClip*>(image_.get());
-        text_ = symbols::create(levelId_ == 1 ? "Tutorial1TextClass" : "Tutorial2TextClass");
+        panel_ = dynamic_cast<kiln::MovieClip*>(image_.get());
+        text_ = kiln::symbols::create(levelId_ == 1 ? "Tutorial1TextClass" : "Tutorial2TextClass");
         text_->gotoAndStop(1);
 
-        if (auto* holder = symbols::child(*panel_, "mcPanel"))
+        if (auto* holder = kiln::symbols::child(*panel_, "mcPanel"))
             holder->addChild(text_);
     }
 
@@ -132,10 +132,10 @@ namespace takeover {
 
     void HelpScreen::initButtonsBlock() {
         GameScreen::initButtonsBlock();
-        engine::MovieClip* button = clip("butAvatar");
-        switchText_ = symbols::find<engine::TextField>(*button, "butShowHide.mcText.txt");
+        kiln::MovieClip* button = clip("butAvatar");
+        switchText_ = kiln::symbols::find<kiln::TextField>(*button, "butShowHide.mcText.txt");
 
-        if (auto* showHide = symbols::child(*button, "butShowHide"))
+        if (auto* showHide = kiln::symbols::child(*button, "butShowHide"))
             showHide->gotoAndStop(1);
 
         addButton(button, std::nullopt, BUT_SWITCH);
@@ -189,7 +189,7 @@ namespace takeover {
             text_->gotoAndStop(4);
         else if (id == GameBattle::EVENT_LVL1_ENEMY_SQUAD_DESTROYED && frame == 4)
             text_->gotoAndStop(5);
-        else if (id == GameBattle::EVENT_LVL1_TOWN_SIEZED && frame == 5)
+        else if (id == GameBattle::EVENT_LVL1_TOWN_SEIZED && frame == 5)
             text_->gotoAndStop(6);
     }
 
@@ -211,13 +211,13 @@ namespace takeover {
         } else if (id == GameBattle::EVENT_LVL2_FIGHT_WITH_OGRE_FINISHED || id == GameBattle::EVENT_LVL2_BANNER_SET) {
             if (frame == 5)
                 text_->gotoAndStop(6);
-        } else if (id == GameBattle::EVENT_LVL2_MAGIC_TOWER_SIEZED) {
+        } else if (id == GameBattle::EVENT_LVL2_MAGIC_TOWER_SEIZED) {
             if (frame == 6)
                 text_->gotoAndStop(7);
         } else if (id == GameBattle::EVENT_LVL2_ULTIMATE_CAST) {
             if (frame == 7)
                 text_->gotoAndStop(8);
-        } else if (id == GameBattle::EVENT_LVL2_CASTLE_SIEZED) {
+        } else if (id == GameBattle::EVENT_LVL2_CASTLE_SEIZED) {
             if (frame == 6)
                 text_->gotoAndStop(9);
         }
@@ -267,7 +267,7 @@ namespace takeover {
 
     void BattleScreen::initVisualBlock() {
         GameScreen::initVisualBlock();
-        content_ = std::make_shared<engine::Sprite>();
+        content_ = std::make_shared<kiln::Sprite>();
         image_->addChildAt(content_, 0);
     }
 
@@ -379,7 +379,7 @@ namespace takeover {
         set(Badges::METRIC_MINES_OWNED, stats.get(MissionStats::MINES_OWNED));
         set(Badges::METRIC_OBELISKS_OWNED, stats.get(MissionStats::OBELISKS_OWNED));
         set(Badges::METRIC_SQUADS_OWNED, stats.get(MissionStats::SQUADS_OWNED));
-        set(Badges::METRIC_ULITIMATE_USED, stats.get(MissionStats::ULTIMATES_USED));
+        set(Badges::METRIC_ULTIMATE_USED, stats.get(MissionStats::ULTIMATES_USED));
     }
 
     void BattleScreen::onMissionOver(std::shared_ptr<MissionResult> result) {

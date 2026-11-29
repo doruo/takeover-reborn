@@ -1,6 +1,4 @@
-// WindowBase.h - the window that opens on a building (original: hud/WindowBase,
-// hud/_SafeStr_1325, hud/WindowContentManager, hud/_SafeCls_2448 and the
-// center panel of package _SafePkg_1406).
+// WindowBase.h - the window that opens on a building.
 //
 // A window has a center ring with the building's name and incomes, and
 // buttons: recruit units, upgrade, build a farm/mine/obelisk, destroy,
@@ -8,9 +6,9 @@
 // enables those the player can afford.
 #pragma once
 
-#include "game/framework/core/Disposable.h"
-#include "game/framework/core/Signal.h"
-#include "game/framework/ui/Button.h"
+#include "engine/core/Disposable.h"
+#include "engine/core/Signal.h"
+#include "game/gui/Button.h"
 #include "game/sim/base/Point2D.h"
 
 #include <memory>
@@ -18,7 +16,7 @@
 #include <utility>
 #include <vector>
 
-namespace engine {
+namespace kiln {
     class MovieClip;
     class Sprite;
 }
@@ -31,34 +29,34 @@ namespace takeover {
     class USpellButton;
     class WindowBase;
 
-    /// The ring in the middle of a window (original: _SafePkg_1406/_SafeStr_1322).
+    /// The ring in the middle of a window.
     struct CenterPanelDef {
-        bool active = true;          ///< Original: _SafeStr_3167.
+        bool active = true;
         std::string caption;
         int frame = 1;               ///< Owner color.
-        int goldIncome = 0;          ///< Original: _SafeStr_3143.
-        int supplyIncome = 0;        ///< Original: _SafeStr_3145.
-        int manaIncome = 0;          ///< Original: _SafeStr_3144.
-        bool statsOnRightSide = true; ///< Original: _SafeStr_3146.
+        int goldIncome = 0;
+        int supplyIncome = 0;
+        int manaIncome = 0;
+        bool statsOnRightSide = true;
     };
 
-    /// Fills the center ring (original: CenterPanel._SafeStr_1431).
-    void showCenterPanel(engine::MovieClip& panel, const CenterPanelDef& def);
+    /// Fills the center ring.
+    void showCenterPanel(kiln::MovieClip& panel, const CenterPanelDef& def);
 
-    /// Prices and enables a window's buttons (original: interface _SafeCls_2448).
+    /// Prices and enables a window's buttons.
     class IWindowContent {
     public:
         virtual ~IWindowContent() = default;
         virtual void dispose() = 0;
 
-        /// The portrait of a unit button (original: _SafeStr_1426).
-        virtual std::shared_ptr<engine::DisplayObject> unitIcon(int buttonId) = 0;
-        [[nodiscard]] virtual int price(int buttonId) = 0;          ///< _SafeStr_1419
-        [[nodiscard]] virtual double ultimateFactor() = 0;          ///< _SafeStr_1433
-        virtual void refreshButtons(WindowBase& window) = 0;        ///< _SafeStr_1430
+        /// The portrait of a unit button.
+        virtual std::shared_ptr<kiln::DisplayObject> unitIcon(int buttonId) = 0;
+        [[nodiscard]] virtual int price(int buttonId) = 0;
+        [[nodiscard]] virtual double ultimateFactor() = 0;
+        virtual void refreshButtons(WindowBase& window) = 0;
     };
 
-    /// The usual content manager (original: hud/WindowContentManager).
+    /// The usual content manager.
     class WindowContentManager : public IWindowContent {
     public:
         // Tutorial locks.
@@ -70,32 +68,31 @@ namespace takeover {
         WindowContentManager(Level& level, NodeContent& node) : level_(&level), node_(&node) {}
 
         void dispose() override { level_ = nullptr, node_ = nullptr; }
-        std::shared_ptr<engine::DisplayObject> unitIcon(int buttonId) override;
+        std::shared_ptr<kiln::DisplayObject> unitIcon(int buttonId) override;
         [[nodiscard]] int price(int buttonId) override;
         [[nodiscard]] double ultimateFactor() override;
         void refreshButtons(WindowBase& window) override;
 
     private:
-        [[nodiscard]] Combatant* owner(); ///< _SafeStr_3153
+        [[nodiscard]] Combatant* owner();
         Level* level_;
-        NodeContent* node_; ///< Original: _SafeStr_3152.
+        NodeContent* node_;
     };
 
-    /// What a window is made from (original: hud/_SafeStr_1325).
+    /// What a window is made from.
     struct WindowDef {
-        CenterPanelDef center;               ///< Original: _SafeStr_1432.
-        std::string windowClass;             ///< Original: _SafeStr_1338.
-        int panelColorFrame = 1;             ///< Original: _SafeStr_1423.
+        CenterPanelDef center;
+        std::string windowClass;
+        int panelColorFrame = 1;
         std::string text;
 
-        /// Frame label by x position: the window opens to the free side
-        /// (original: _SafeStr_1339).
+        /// Frame label by x position: the window opens to the free side.
         std::vector<std::pair<std::string, double>> positions;
         Point2D position;
-        std::shared_ptr<IWindowContent> content; ///< Original: _SafeStr_1416.
+        std::shared_ptr<IWindowContent> content;
     };
 
-    class WindowBase : public UpdatableObject {
+    class WindowBase : public kiln::UpdatableObject {
     public:
         static constexpr int BUT_ID_UNIT_0 = 0;
         static constexpr int BUT_ID_UNIT_1 = 1;
@@ -111,38 +108,38 @@ namespace takeover {
 
         explicit WindowBase(WindowDef def);
 
-        Signal<int> signalAction; ///< A button id (original: _SafeStr_1371).
+        kiln::Signal<int> signalAction; ///< A button id.
 
-        [[nodiscard]] const std::shared_ptr<engine::MovieClip>& image() const { return window_; } ///< _SafeStr_1368
-        [[nodiscard]] const std::vector<std::shared_ptr<Button>>& buttons() const { return buttons_; } ///< _SafeStr_1363
+        [[nodiscard]] const std::shared_ptr<kiln::MovieClip>& image() const { return window_; }
+        [[nodiscard]] const std::vector<std::shared_ptr<Button>>& buttons() const { return buttons_; }
         [[nodiscard]] USpellButton* ultimateButton() const { return ultimate_.get(); } ///< butSpell
-        /// Updates prices, availability and the ultimate charge (original: _SafeStr_1390).
+        /// Updates prices, availability and the ultimate charge.
         void refresh();
 
-        /// Adds the button of a unit slot (original: _SafeStr_1333).
+        /// Adds the button of a unit slot.
         Button& addUnitButton(int slot, int typeId);
-        void addUpgradeButton();                 ///< _SafeStr_1350
+        void addUpgradeButton();
 
-        /// Shows "max level" instead of the price (original: _SafeStr_1429).
+        /// Shows "max level" instead of the price.
         void showLocked(Button& button, bool locked);
-        USpellButton& addUltimateButton();       ///< _SafeStr_1396
-        Button& addBuildButton(int slot, int typeId); ///< _SafeStr_1354
-        Button& addDestroyButton();              ///< _SafeStr_1404
+        USpellButton& addUltimateButton();
+        Button& addBuildButton(int slot, int typeId);
+        Button& addDestroyButton();
 
     protected:
         void customDispose() override;
 
     private:
-        static void showGold(engine::MovieClip* clip, int gold); ///< _SafeStr_1418
-        void placeWindow();   ///< _SafeStr_1421
-        void decorate();      ///< _SafeStr_1422
-        Button& addButton(engine::MovieClip* movie, int id); ///< _SafeStr_1417
+        static void showGold(kiln::MovieClip* clip, int gold);
+        void placeWindow();
+        void decorate();
+        Button& addButton(kiln::MovieClip* movie, int id);
         void onButtonClick(Button* button);
 
-        WindowDef def_;                              ///< Original: _SafeStr_839.
-        std::shared_ptr<engine::MovieClip> window_;  ///< Original: _SafeStr_1413.
-        std::vector<std::shared_ptr<Button>> buttons_; ///< Original: _SafeStr_1415.
-        std::shared_ptr<USpellButton> ultimate_;     ///< Original: _SafeStr_1414.
+        WindowDef def_;
+        std::shared_ptr<kiln::MovieClip> window_;
+        std::vector<std::shared_ptr<Button>> buttons_;
+        std::shared_ptr<USpellButton> ultimate_;
     };
 
 } // namespace takeover

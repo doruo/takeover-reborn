@@ -1,7 +1,11 @@
 {
     "game": {
         "title": "Takeover Reborn",
-        "version": "v.1.1.5 - @doruo"
+        "version": "v.1.1.5 - @doruo",
+
+        "fonts": {
+            "Arial": "fonts/LiberationSans-Bold.ttf"
+        }
     },
 
     "options": {

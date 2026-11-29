@@ -1,6 +1,6 @@
 #include "game/sim/units/MovingBody.h"
 
-#include "game/framework/core/As3.h"
+#include "engine/core/As3.h"
 
 #include <cmath>
 
@@ -23,7 +23,7 @@ namespace takeover {
             return false;
 
         // A little randomness keeps stacked soldiers from staying aligned.
-        const double angle = std::atan2(dy, dx) + as3::random() * 2;
+        const double angle = std::atan2(dy, dx) + kiln::as3::random() * 2;
         const double strength = force * (1 - d2 / r2);
         addVelocity(std::cos(angle) * strength, std::sin(angle) * strength);
 
@@ -36,7 +36,7 @@ namespace takeover {
         if (d2 > r2)
             return false;
 
-        const double angle = std::atan2(dy, dx) + as3::random() * 2;
+        const double angle = std::atan2(dy, dx) + kiln::as3::random() * 2;
         const double strength = force * (1 - d2 / r2);
         other.addVelocity(std::cos(angle) * strength, std::sin(angle) * strength);
 
@@ -49,7 +49,7 @@ namespace takeover {
         if (d2 < r2)
             return false;
 
-        const double angle = std::atan2(dy, dx) + as3::random() * 2;
+        const double angle = std::atan2(dy, dx) + kiln::as3::random() * 2;
         const double strength = -force * (1 - d2 / r2);
         other.addVelocity(std::cos(angle) * strength, std::sin(angle) * strength);
 

@@ -1,4 +1,4 @@
-// BadgesRoomScreen.h - the achievements, 8 per page (original: gui/BadgesRoomScreen).
+// BadgesRoomScreen.h - the achievements, 8 per page.
 #pragma once
 
 #include "game/gui/GameScreen.h"
@@ -24,17 +24,17 @@ namespace takeover {
         void onButtonClick(Button* button) override;
 
     private:
-        void createPages();                                         ///< _SafeStr_3592
-        static void showBadge(engine::MovieClip* slot, const Badge& badge); ///< _SafeStr_3593
-        void showPage(int pageIndex);                               ///< _SafeStr_3591
+        void createPages();
+        static void showBadge(kiln::MovieClip* slot, const Badge& badge);
+        void showPage(int pageIndex);
 
         Profile* profile_ = nullptr;
         std::unique_ptr<PlayerStatPanel> statPanel_;
         Button* scrollLeft_ = nullptr;
         Button* scrollRight_ = nullptr;
-        std::vector<std::shared_ptr<engine::MovieClip>> pages_; ///< AchievementsPageClass
+        std::vector<std::shared_ptr<kiln::MovieClip>> pages_; ///< AchievementsPageClass
         int currentPage_ = 0;
-        std::shared_ptr<engine::Sprite> pageIndicators_;
+        std::shared_ptr<kiln::Sprite> pageIndicators_;
     };
 
 } // namespace takeover

@@ -1,25 +1,22 @@
 #include "game/level/Effects.h"
 
-#include "game/level/Level.h"
-#include "game/sim/battle/Combatant.h"
-#include "game/squads/FSquad.h"
 
 namespace takeover {
 
     // /----- RASTER ANIM SPRITE -----/
 
-    const engine::ColorTransform RasterAnimSprite::DEFAULT_SELECTED_COLOR{0.1f, 0.6f, 0.1f, 1, 0, 110, 0, 0};
+    const kiln::ColorTransform RasterAnimSprite::DEFAULT_SELECTED_COLOR{0.1f, 0.6f, 0.1f, 1, 0, 110, 0, 0};
 
-    RasterAnimSprite::RasterAnimSprite(std::shared_ptr<RasterAnimation> animation)
+    RasterAnimSprite::RasterAnimSprite(std::shared_ptr<kiln::RasterAnimation> animation)
         : animation_(std::move(animation)), selectedColor_(DEFAULT_SELECTED_COLOR) {}
 
     void RasterAnimSprite::update(double timeElapsed) {
         animation_->update(timeElapsed);
-        UpdatableObject::update(timeElapsed);
+        kiln::UpdatableObject::update(timeElapsed);
     }
 
-    void RasterAnimSprite::drawTo(engine::BitmapData& place, double x, double y, double yScale,
-                                  const engine::ColorTransform* color) {
+    void RasterAnimSprite::drawTo(kiln::BitmapData& place, double x, double y, double yScale,
+                                  const kiln::ColorTransform* color) {
         if (!visible_)
             return;
 
@@ -32,7 +29,7 @@ namespace takeover {
     }
 
     bool RasterAnimSprite::hitTest(double x, double y, double yScale) const {
-        return RasterSprite::hitTestRaster(animation_->rasterObject(), x, y, yScale);
+        return kiln::RasterSprite::hitTestRaster(animation_->rasterObject(), x, y, yScale);
     }
 
     void RasterAnimSprite::customDispose() {
@@ -41,16 +38,16 @@ namespace takeover {
         if (animation_)
             animation_->dispose();
 
-        UpdatableObject::customDispose();
+        kiln::UpdatableObject::customDispose();
     }
 
     // /----- TIMED EFFECT -----/
 
-    TimedEffect::TimedEffect(std::shared_ptr<ILayerObject> object, double showTime)
+    TimedEffect::TimedEffect(std::shared_ptr<kiln::ILayerObject> object, double showTime)
         : object_(std::move(object)), timeLeft_(showTime) {}
 
     void TimedEffect::update(double timeElapsed) {
-        UpdatableObject::update(timeElapsed);
+        kiln::UpdatableObject::update(timeElapsed);
         object_->setHighlighted(false);
 
         if (timeLeft_ < 0)
@@ -60,8 +57,8 @@ namespace takeover {
     }
 
     void TimedEffect::customDispose() {
-        DeadObject::kill(*object_);
-        UpdatableObject::customDispose();
+        kiln::DeadObject::kill(*object_);
+        kiln::UpdatableObject::customDispose();
     }
 
     // /----- ANIM EFFECT -----/
@@ -76,99 +73,6 @@ namespace takeover {
         TimedEffect::update(timeElapsed);
     }
 
-    void AnimEffect::customDispose() {
-        TimedEffect::customDispose();
-        data.reset();
-    }
-
-    // /----- BANNERS -----/
-
-    BannerHeal::BannerHeal(BannerDef def) : AnimEffect(def.animDef), def_(std::move(def)) {}
-
-    void BannerHeal::customDispose() {
-        def_.level = nullptr;
-        AnimEffect::customDispose();
-    }
-
-    void BannerHeal::update(double timeElapsed) {
-        AnimEffect::update(timeElapsed);
-        nextAura_ -= timeElapsed;
-
-        if (nextAura_ <= 0) {
-            updateAuraEffect();
-            nextAura_ = 0.5;
-        }
-    }
-
-    namespace {
-        /// Calls `f` on every squad of the level.
-        template <typename F>
-        void forEachSquad(Level& level, F&& f) {
-            forEachObject(level.getSquads(), [&](const std::shared_ptr<Squad>& squad) { f(static_cast<FSquad&>(*squad)); });
-        }
-    } // namespace
-
-    void BannerHeal::updateAuraEffect() {
-        if (def_.level == nullptr)
-            return;
-
-        const Race race = def_.owner->getRace();
-        const Spell& spell = *def_.spellData;
-
-        forEachSquad(*def_.level, [&](FSquad& squad) {
-            if (squad.getRace() == race && !squad.isMechanism() && squad.isNear(spell.position, spell.radius))
-                squad.heal(static_cast<int>(spell.power));
-        });
-    }
-
-    void BannerBloodlust::updateAuraEffect() {
-        if (def_.level == nullptr)
-            return;
-
-        const Race race = def_.owner->getRace();
-        const Spell& spell = *def_.spellData;
-
-        forEachSquad(*def_.level, [&](FSquad& squad) {
-            if (squad.getRace() == race)
-                squad.setDamageFactor(spell.position, spell.radius, spell.power);
-        });
-    }
-
-    void BannerHeroism::updateAuraEffect() {
-        if (def_.level == nullptr)
-            return;
-
-        const Race race = def_.owner->getRace();
-        const Spell& spell = *def_.spellData;
-
-        forEachSquad(*def_.level, [&](FSquad& squad) {
-            if (squad.getRace() == race && squad.isNear(spell.position, spell.radius))
-                squad.makeHeroic();
-        });
-    }
-
-    void BannerOfLiberation::updateAuraEffect() {
-        if (def_.level == nullptr)
-            return;
-
-        const Race race = def_.owner->getRace();
-        const Spell& spell = *def_.spellData;
-
-        forEachSquad(*def_.level, [&](FSquad& squad) {
-            if (squad.getRace() == race)
-                squad.setSpellDefence(spell.position, spell.radius);
-        });
-    }
-
-    RepeatingSpellEffect::RepeatingSpellEffect(BannerDef def) : BannerHeal(std::move(def)) {
-        lastRepeat_ = sprite_->animation().repeatCounter() + 1;
-    }
-
-    void RepeatingSpellEffect::updateAuraEffect() {
-        if (lastRepeat_ != sprite_->animation().repeatCounter()) {
-            lastRepeat_ = sprite_->animation().repeatCounter();
-            def_.level->spellStrike(*def_.spellData, *def_.owner);
-        }
-    }
+    void AnimEffect::customDispose() { TimedEffect::customDispose(); }
 
 } // namespace takeover
