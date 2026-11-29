@@ -58,13 +58,28 @@ namespace takeover {
     }
 
     void GamePanel::fillSpellHint(const Spell& spell, HintWindow2& hint) {
+
         std::string text = "<br><br>";
-        kiln::symbols::setHtmlText(*hint.image(), "_-7O", spell.name); // the hint title
+
+        kiln::symbols::setHtmlText(
+            *hint.image(), 
+            "_-7O", 
+            spell.name
+        );
 
         switch (spell.type) {
-        case SpellInfo::TYPE_BANNER: text += "<FONT COLOR='#999999'>BANNER - " + kiln::as3::toString(spell.time) + " sec.</FONT>"; break;
-        case SpellInfo::TYPE_SPELL: text += "<FONT COLOR='#999999'>SPELL</FONT>"; break;
-        case SpellInfo::TYPE_ULTIMATE: text += "<FONT COLOR='#999999'>ULTIMATE POWER</FONT>"; break;
+
+            case SpellInfo::TYPE_BANNER: 
+                text += "<FONT COLOR='#999999'>BANNER - " + kiln::as3::toString(spell.time) + " sec.</FONT>"; 
+                break;
+
+            case 
+                SpellInfo::TYPE_SPELL: text += "<FONT COLOR='#999999'>SPELL</FONT>"; 
+                break;
+
+            case SpellInfo::TYPE_ULTIMATE: 
+                text += "<FONT COLOR='#999999'>ULTIMATE POWER</FONT>"; 
+                break;
         }
 
         text += "<br><br><FONT SIZE='+1'>" + spell.hint + "</FONT>";
@@ -74,6 +89,7 @@ namespace takeover {
     GamePanel& GamePanel::init(Level& level) {
         level_ = &level;
         createPanel();
+
         enabled_ = true;
         pendingMenuButton_ = -1;
         pendingSpellButton_ = -1;
@@ -82,33 +98,59 @@ namespace takeover {
     }
 
     void GamePanel::customDispose() {
+
         signalSpellButton.dispose();
         signalMenuButton.dispose();
         signalUltimate.dispose();
+
         destroyPanel();
         kiln::UpdatableObject::customDispose();
     }
 
     void GamePanel::update(double timeElapsed) {
+
         kiln::UpdatableObject::update(timeElapsed);
-        kiln::symbols::setHtmlText(*panel_, "_-aN.txtTime", format::time(lifetime(), false, true, true, false));
+
+        kiln::symbols::setHtmlText(
+
+            *panel_, 
+            "_-aN.txtTime", 
+
+            format::time(
+                lifetime(), 
+                false,
+                true, 
+                true, 
+                false
+            )
+        );
+        
         const char* rank = lifetime() <= GOLD_TIME ? "PERFECT" : lifetime() <= SILVER_TIME ? "GREAT" : "GOOD";
-        kiln::symbols::setHtmlText(*panel_, "mcRank.txtRank", rank);
+        
+        kiln::symbols::setHtmlText(
+            *panel_, 
+            "mcRank.txtRank", 
+            rank
+        );
     }
 
     bool GamePanel::process(double, bool locked) {
+
         bool lock = locked;
         if (!lock) {
+
             if (pendingMenuButton_ >= 0) {
+            
                 signalMenuButton.dispatch(pendingMenuButton_);
 
-                if (pendingMenuButton_ == BUT_FAST || pendingMenuButton_ == BUT_FAST_ON)
+                if (pendingMenuButton_ == BUT_FAST || pendingMenuButton_ == BUT_FAST_ON) {
                     swapSpeedButtons();
-
+                }
                 lock = true;
             }
 
             if (pendingSpellButton_ >= 0) {
+
                 const bool turnOn = !static_cast<SwitchButton*>(spellButtons_->getButton(pendingSpellButton_))->isOn();
                 signalSpellButton.dispatch(pendingSpellButton_);
                 lock = true;
@@ -131,27 +173,37 @@ namespace takeover {
     }
 
     void GamePanel::toggleSpellButton(int pressedId) {
+
         for (int i = 0; i < spellButtons_->count(); ++i) {
-            auto* button = static_cast<SwitchButton*>(spellButtons_->getButton(i));
+
+            auto* button = 
+                static_cast<SwitchButton*>(spellButtons_->getButton(i));
+
             button->setOn(pressedId == i ? !button->isOn() : false);
         }
     }
 
-    void GamePanel::releaseSpellButtons() { toggleSpellButton(-1); }
+    void GamePanel::releaseSpellButtons() { 
+        toggleSpellButton(-1); 
+    }
 
     void GamePanel::createPanel() {
+
         const int frameColor = level_->playerRaceIndex();
         panel_ = kiln::symbols::create("GamePanelClass");
+
         menuButtons_ = std::make_shared<ButtonSet>();
+
         menuButtons_->addButton(makeButton(kiln::symbols::child(*panel_, "_-m"), BUT_MENU));
         menuButtons_->addButton(makeButton(kiln::symbols::child(*panel_, "_-oj"), BUT_FAST));
         menuButtons_->addButton(makeButton(kiln::symbols::child(*panel_, "_-cP"), BUT_FAST_ON));
         menuButtons_->addButton(makeButton(kiln::symbols::child(*panel_, "_-cX"), BUT_HELP));
+
         menuButtons_->signalRollOver.addListener(this, &GamePanel::onMenuOver);
         menuButtons_->signalRollOut.addListener(this, &GamePanel::onButtonOut);
         menuButtons_->signalClick.addListener(this, &GamePanel::onMenuClick);
-        pendingMenuButton_ = -1;
 
+        pendingMenuButton_ = -1;
         spellButtons_ = std::make_shared<ButtonSet>();
 
         for (int i = 0; i < BUT_COUNT; ++i)
@@ -159,26 +211,42 @@ namespace takeover {
 
         spellButtons_->addButton(makeSpellButton(BUT_CHEAT_0));
         spellButtons_->addButton(makeSpellButton(BUT_CHEAT_1));
+
         spellButtons_->signalClick.addListener(this, &GamePanel::onSpellClick);
         spellButtons_->signalRollOver.addListener(this, &GamePanel::onSpellOver);
         spellButtons_->signalRollOut.addListener(this, &GamePanel::onButtonOut);
+
         pendingSpellButton_ = -1;
 
-        ultimateButton_ = std::make_shared<USpellButton>(ButtonDef::make(shared(kiln::symbols::child(*panel_, "butSpell")), std::nullopt, BUT_USPELL));
+        ultimateButton_ = std::make_shared<USpellButton>(
+            ButtonDef::make(   
+                shared(kiln::symbols::child(*panel_, "butSpell")), 
+                std::nullopt, BUT_USPELL
+            )
+        );
+        
         ultimateButton_->signalRollOver.addListener(this, &GamePanel::onSpellOver);
         ultimateButton_->signalRollOut.addListener(this, &GamePanel::onButtonOut);
         ultimateButton_->signalClick.addListener(this, &GamePanel::onUltimateClick);
+
         level_->setUltimateIcon(*ultimateButton_);
         pendingUltimate_ = -1;
 
         ultimateX_ = static_cast<int>(ultimateButton_->image()->x());
+
         centerX_ = static_cast<int>(spellButtons_->getButton(2)->image()->x());
-        buttonSpacing_ = centerX_ - static_cast<int>(spellButtons_->getButton(1)->image()->x());
+
+        buttonSpacing_ =
+         centerX_ - static_cast<int>(spellButtons_->getButton(1)->image()->x());
 
         if (auto* back = kiln::symbols::child(*panel_, "mcBack")) {
+
             for (const char* name : {"mcGoldPanel", "mcHousePanel", "mcManaPanel"})
-                if (auto* part = kiln::symbols::child(*back, name))
+
+                if (auto* part = kiln::symbols::child(*back, name)) {
                     part->gotoAndStop(frameColor);
+                }
+
             SquadIcon::rasterizeContents(*back);
         }
 
@@ -187,6 +255,7 @@ namespace takeover {
     }
 
     void GamePanel::destroyPanel() {
+
         if (panel_)
             unlistenResourceHints();
 
@@ -209,18 +278,30 @@ namespace takeover {
     }
 
     std::shared_ptr<Button> GamePanel::makeButton(kiln::MovieClip* movie, int id) {
-        return std::make_shared<Button>(ButtonDef::make(shared(movie), std::nullopt, id));
+        return std::make_shared<Button>(
+            ButtonDef::make(
+                shared(movie), 
+                std::nullopt, 
+                id
+            )
+        );
     }
 
     std::shared_ptr<SwitchButton> GamePanel::makeSpellButton(int id) {
+
         const Spell spell = spellOf(id);
+
         kiln::MovieClip* off = kiln::symbols::child(*panel_, "butAction" + std::to_string(id));
         kiln::MovieClip* on = kiln::symbols::child(*panel_, "butActionSel" + std::to_string(id));
+
         for (kiln::MovieClip* clip : {off, on}) {
-            if (auto* icons = kiln::symbols::child(*clip, "mcIconSet"))
+
+            if (auto* icons = kiln::symbols::child(*clip, "mcIconSet")){
                 icons->gotoAndStop(spell.id + 1);
+            }
 
             if (id < BUT_COUNT) {
+
                 if (auto* key = kiln::symbols::find<kiln::TextField>(*clip, "mcKey.txtKey"))
                     key->setText(std::to_string(id + 1));
 
@@ -229,10 +310,14 @@ namespace takeover {
             }
         }
 
-        auto button = std::make_shared<SwitchButton>(ButtonDef::make(shared(off), std::nullopt, id),
-                                                     ButtonDef::make(shared(on), std::nullopt, id));
+        auto button = std::make_shared<SwitchButton>(
+            ButtonDef::make(shared(off), std::nullopt, id),
+            ButtonDef::make(shared(on), std::nullopt, id)
+        );
+
         if (id < BUT_COUNT)
             button->setHidden(!level_->hasSpell(id));
+
         else
             button->setHidden(!Level::isModeOn(Level::ST_CHEAT_MODE));
 
@@ -240,9 +325,11 @@ namespace takeover {
     }
 
     void GamePanel::layoutSpellButtons() {
+
         std::vector<Button*> shown;
 
         for (int i = 0; i < spellButtons_->count(); ++i) {
+
             const bool available = level_->hasSpell(i);
             static_cast<SwitchButton*>(spellButtons_->getButton(i))->setHidden(!available);
 
@@ -282,10 +369,20 @@ namespace takeover {
         std::string text;
 
         switch (button->id()) {
-        case BUT_MENU: text = "MENU / PAUSE"; break;
-        case BUT_FAST: text = "Switch to FAST SPEED"; break;
-        case BUT_FAST_ON: text = "Switch to NORMAL SPEED"; break;
-        default: break;
+            case BUT_MENU: 
+                text = "MENU / PAUSE"; 
+                break;
+
+            case BUT_FAST: 
+                text = "Switch to FAST SPEED"; 
+                break;
+
+            case BUT_FAST_ON: 
+                text = "Switch to NORMAL SPEED"; 
+                break;
+
+            default: 
+                break;
         }
 
         level_->hintLayer().getHintWindow(level_->hintBottomId())->setText(text);
@@ -297,11 +394,11 @@ namespace takeover {
         Level::isCursorUnderButton = true;
 
         switch (button->id()) {
-        case 0:
-        case 1:
-        case 2: showSpellHint(button->id(), *level_); break;
-        case BUT_USPELL: showSpellHint(3, *level_); break;
-        default: return;
+            case 0:
+            case 1:
+            case 2: showSpellHint(button->id(), *level_); break;
+            case BUT_USPELL: showSpellHint(3, *level_); break;
+            default: return;
         }
 
         level_->hintLayer().showHintAtObject(button->image(), level_->hintSpellId());
@@ -313,25 +410,39 @@ namespace takeover {
     }
 
     void GamePanel::swapSpeedButtons() {
+
         auto* fastOn = kiln::symbols::child(*panel_, "_-cP");
         auto* fast = kiln::symbols::child(*panel_, "_-oj");
+
         const double y = fastOn->y();
         fastOn->setY(fast->y());
         fast->setY(y);
     }
 
-    Spell GamePanel::spellOf(int buttonId) const { return Spell(*level_->playerSpell(buttonId), &level_->player().bonuses); }
+    Spell GamePanel::spellOf(int buttonId) const { 
+        return Spell(
+            *level_->playerSpell(buttonId), &level_->player().bonuses
+        ); 
+    }
 
     void GamePanel::showResources(const IResourceSource& source) {
+        
         kiln::MovieClip* panel = kiln::symbols::child(*panel_, "_-CV");
         kiln::symbols::setHtmlText(*panel, "txtGold",
                              std::to_string(source.getGold()) + "<FONT COLOR='#9D7004'/> (+" + std::to_string(source.getGoldSpeed()) + ")</FONT>");
+        
         const bool supplyOk = source.getArmyPower() < source.getSupplyPower();
-        kiln::symbols::setHtmlText(*panel, "txtUpkeep",
-                             std::string(supplyOk ? "<FONT COLOR='#99FF00'/>" : "<FONT COLOR='#FF0000'/>") +
-                                 std::to_string(source.getArmyPower()) + "</FONT>/<FONT COLOR='#02D202'/>" +
-                                 std::to_string(source.getSupplyPower()) + "</FONT>");
+        
+        kiln::symbols::setHtmlText(
+            *panel, 
+            "txtUpkeep",
+            std::string(supplyOk ? "<FONT COLOR='#99FF00'/>" : "<FONT COLOR='#FF0000'/>") +
+            std::to_string(source.getArmyPower()) + "</FONT>/<FONT COLOR='#02D202'/>" +
+            std::to_string(source.getSupplyPower()) + "</FONT>"
+        );
+        
         kiln::symbols::setHtmlText(*panel, "_-jL", "-" + std::to_string(source.getGoldForSupply()));
+        
         kiln::symbols::setHtmlText(*panel, "txtMana",
                              std::to_string(source.getMana()) + "<FONT COLOR='#009999'/> (+" + std::to_string(source.getManaSpeed()) + ")</FONT>");
         for (int i = 0; i < BUT_COUNT; ++i) {
@@ -355,7 +466,9 @@ namespace takeover {
     }
 
     void GamePanel::unlistenResourceHints() {
+
         kiln::MovieClip* panel = kiln::symbols::child(*panel_, "_-CV");
+
         if (panel == nullptr)
             return;
 
@@ -390,38 +503,48 @@ namespace takeover {
         std::string text;
 
         switch (hintTypeOf(target)) {
-        case HINT_GOLD:
-            text += "You pay with <FONT COLOR='#FFFF00'>GOLD</FONT> to purchase troops and buildings.<br><br>";
-            text += "<FONT COLOR='#999999'>Base Income (per sec):</FONT>  +" + std::to_string(player.getBaseGoldSpeed()) + " gold<br>";
-            text += "<FONT COLOR='#999999'>Troops Supply Modifier:</FONT>  -" + std::to_string(player.getSupplyModifierPercent()) +
-                    "% (-" + std::to_string(player.getGoldForSupply()) + " gold per sec)<br><br>";
-            text += "<FONT COLOR='#999999'>Net Income (per sec):</FONT>  +" + std::to_string(player.getGoldSpeed()) + " gold<br>";
-            break;
-        case HINT_SUPPLY:
-            text += "You can't purchase troops if you don't have<br>enough free <FONT COLOR='#65FF00'> SUPPLY POINTS</FONT>.<br><br>";
-            text += "<FONT COLOR='#999999'>In Use:</FONT>  " + std::to_string(player.getArmyPower()) + " supply points<br>";
-            text += "<FONT COLOR='#999999'>Total:</FONT>  " + std::to_string(player.getSupplyPower()) + " supply points<br><br>";
-            text += "<FONT COLOR='#999999'>Troops Supply Modifier:</FONT>  -" + std::to_string(player.getSupplyModifierPercent()) +
-                    "% (-" + std::to_string(player.getGoldForSupply()) + " gold per sec)<br>";
-            break;
-        case HINT_MANA:
-            text += "To cast spell you have to spend some <FONT COLOR='#00CBFF'>MANA</FONT>.<br><br>";
-            text += "<FONT COLOR='#999999'>Mana generation (per sec):</FONT>  +" + std::to_string(player.getManaSpeed()) + " mana<br>";
-            text += "<FONT COLOR='#999999'>Mana Limit:</FONT>  " + std::to_string(Combatant::MAX_MANA) + " mana";
-            break;
-        default:
-            return;
+
+            case HINT_GOLD:
+                text += "You pay with <FONT COLOR='#FFFF00'>GOLD</FONT> to purchase troops and buildings.<br><br>";
+                text += "<FONT COLOR='#999999'>Base Income (per sec):</FONT>  +" + std::to_string(player.getBaseGoldSpeed()) + " gold<br>";
+                text += "<FONT COLOR='#999999'>Troops Supply Modifier:</FONT>  -" + std::to_string(player.getSupplyModifierPercent()) +
+                        "% (-" + std::to_string(player.getGoldForSupply()) + " gold per sec)<br><br>";
+                text += "<FONT COLOR='#999999'>Net Income (per sec):</FONT>  +" + std::to_string(player.getGoldSpeed()) + " gold<br>";
+                break;
+
+            case HINT_SUPPLY:
+                text += "You can't purchase troops if you don't have<br>enough free <FONT COLOR='#65FF00'> SUPPLY POINTS</FONT>.<br><br>";
+                text += "<FONT COLOR='#999999'>In Use:</FONT>  " + std::to_string(player.getArmyPower()) + " supply points<br>";
+                text += "<FONT COLOR='#999999'>Total:</FONT>  " + std::to_string(player.getSupplyPower()) + " supply points<br><br>";
+                text += "<FONT COLOR='#999999'>Troops Supply Modifier:</FONT>  -" + std::to_string(player.getSupplyModifierPercent()) +
+                        "% (-" + std::to_string(player.getGoldForSupply()) + " gold per sec)<br>";
+                break;
+
+            case HINT_MANA:
+                text += "To cast spell you have to spend some <FONT COLOR='#00CBFF'>MANA</FONT>.<br><br>";
+                text += "<FONT COLOR='#999999'>Mana generation (per sec):</FONT>  +" + std::to_string(player.getManaSpeed()) + " mana<br>";
+                text += "<FONT COLOR='#999999'>Mana Limit:</FONT>  " + std::to_string(Combatant::MAX_MANA) + " mana";
+                break;
+                
+            default:
+                return;
         }
 
         window->setText(text);
+
         fadeOut(target, false);
         fadeIn(target, true);
-        level_->hintLayer().showHintWindowAtRect(Level::hintRect(), window);
+
+        level_->hintLayer()
+            .showHintWindowAtRect(Level::hintRect(), window);
     }
 
     void GamePanel::onResourceOut(kiln::MouseEvent& event) {
+
         auto* target = dynamic_cast<kiln::DisplayObject*>(event.target());
+
         if (hintTypeOf(target) != HINT_NONE) {
+
             level_->hintLayer().hideHint();
             fadeIn(target, false);
             fadeOut(target, true);
@@ -429,28 +552,33 @@ namespace takeover {
     }
 
     void GamePanel::fadeIn(kiln::DisplayObject* hint, bool enable) {
+
         if (hint == nullptr)
             return;
 
         if (enable) {
             hint->setAlpha(std::max(0.1, hint->alpha()));
             hint->addEventListener(kiln::Event::ENTER_FRAME, this, &GamePanel::onFadeIn);
-        } else {
+        } 
+        else {
             hint->removeEventListener(kiln::Event::ENTER_FRAME, this, &GamePanel::onFadeIn);
         }
     }
 
     void GamePanel::fadeOut(kiln::DisplayObject* hint, bool enable) {
+
         if (hint == nullptr)
             return;
 
         if (enable)
             hint->addEventListener(kiln::Event::ENTER_FRAME, this, &GamePanel::onFadeOut);
+        
         else
             hint->removeEventListener(kiln::Event::ENTER_FRAME, this, &GamePanel::onFadeOut);
     }
 
     void GamePanel::onFadeIn(kiln::Event& event) {
+
         auto* clip = dynamic_cast<kiln::DisplayObject*>(event.target());
         clip->setAlpha(std::min(1.0, clip->alpha() * 1.3));
 
@@ -459,6 +587,7 @@ namespace takeover {
     }
 
     void GamePanel::onFadeOut(kiln::Event& event) {
+        
         auto* clip = dynamic_cast<kiln::DisplayObject*>(event.target());
         clip->setAlpha(std::max(0.0, clip->alpha() / 1.3));
 
