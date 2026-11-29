@@ -29,7 +29,7 @@ decides when it dies.
   destructor. Wrapping GL handles in small RAII classes makes leaks
   impossible even when an exception is thrown.
 
-A concrete example is in `libs/vector/src/Rasterizer.cpp`: cairo is a C
+A concrete example is in `kiln/vector/src/Rasterizer.cpp`: cairo is a C
 library with `cairo_create` / `cairo_destroy` pairs. Wrapping its pointers in
 `std::unique_ptr` with a custom deleter makes the destroy call automatic:
 
@@ -66,7 +66,7 @@ compile error instead of a runtime crash.
 `std::span<const std::uint8_t>` (aliased `swf::Bytes`) is a pointer + a
 length. It lets the parser hand out pieces of the file without copying
 megabytes of shape and image data. Rule: a span never outlives what it
-views. See `libs/swf/include/swf/Characters.h`.
+views. See `kiln/swf/include/swf/Characters.h`.
 
 ## 4. `std::optional`: "maybe a value"
 
@@ -90,7 +90,7 @@ using Character = std::variant<ShapeDef, MorphShapeDef, BitmapDef, ...>;
 * `std::get_if<SpriteDef>(&c)` returns a pointer or `nullptr`.
 * `std::visit(lambda, c)` calls the lambda with the active alternative. With
   `if constexpr`, the compiler checks every case at compile time
-  (`tools/swfdump/main.cpp`, `kindName`).
+  (`kiln/tools/swfdump/main.cpp`, `kindName`).
 
 Rule of thumb used in this project: a **closed** set of data types that
 the code switches over (file records, commands) is a `variant`, an **open**
@@ -153,7 +153,7 @@ for tables like this one.
 C++20 lets you name the fields you set in an aggregate:
 
 ```cpp
-engine::Window window({.title = "clipview", .width = 64, .height = 64, .hidden = true});
+kiln::Window window({.title = "clipview", .width = 64, .height = 64, .hidden = true});
 ```
 
 Fields must appear in declaration order, the others keep their default
