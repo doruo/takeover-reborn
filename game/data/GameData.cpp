@@ -33,12 +33,7 @@ namespace takeover {
                 throw std::runtime_error("missing data file " + file.string());
 
             try {
-                return Json::parse(
-                    stream, 
-                    nullptr, 
-                    true,
-                    true
-                );
+                return Json::parse(stream);
             } 
             catch (const Json::exception& error) {
                 throw std::runtime_error(file.string() + ": " + error.what());

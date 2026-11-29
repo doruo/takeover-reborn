@@ -1,12 +1,8 @@
-// GameData.h - the game data read from the JSON files of the data/ folder
-// (version, links...). Not in the original: there, these values were
-// written in the code.
+// GameData.h - the game data read from the JSON files of the data/ folder.
+// docs/DATA.md describes the files.
 //
-// Usage:
 //     takeover::GameData::load("data");          // once, at startup
 //     GameData::get().version                    // anywhere afterwards
-//
-// The files accept // comments.
 #pragma once
 
 #include "game/sim/battle/Edicts.h"
