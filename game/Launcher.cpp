@@ -31,6 +31,7 @@
 #include "game/data/GameData.h"
 #include "game/data/Language.h"
 #include "engine/assets/Library.h"
+#include "engine/display/TextField.h"
 #include "engine/core/Trash.h"
 #include "engine/raster/AnimationMaker.h"
 #include "game/level/Level.h"
@@ -131,6 +132,17 @@ namespace {
     }
 
     /// What the SWF does not record about Take Over's symbols.
+    /// Passes every text of the SWF through the translation, so a run with
+    /// --texts lists them all, even the ones it doesn't show.
+    void collectSwfTexts(kiln::Library& library) {
+        for (const auto& [id, character] : library.movie().characters()) {
+            if (std::holds_alternative<swf::TextDef>(character))
+                library.drawList(id);
+            else if (const auto* field = std::get_if<swf::EditTextDef>(&character))
+                kiln::TextField(library, *field);
+        }
+    }
+
     void setupSymbols() {
         // Classes that extend Sprite in AS3, so they only show their first frame.
         static const std::set<std::string, std::less<>> stillClasses = {
@@ -266,6 +278,9 @@ int main(int argc, char** argv) {
 
         for (const auto& [font, file] : fonts)
             app.library().replaceFont(font, dataDir / file);
+
+        if (texts)
+            collectSwfTexts(app.library());
 
         setupSymbols();
 
